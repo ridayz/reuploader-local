@@ -276,6 +276,13 @@ button:disabled {
   font-size: 11px;
 }
 
+.nav-ext {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  opacity: 0.45;
+}
+
 .sidebar-foot {
   margin-top: auto;
   padding-top: 12px;

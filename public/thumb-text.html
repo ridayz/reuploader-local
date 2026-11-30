@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Generator Teks Thumbnail · ReUploader</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Luckiest Guy (Utama), Titan One, Lilita One, Bangers, Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;500;600;700&family=Lilita+One&family=Luckiest+Guy&family=Titan+One&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --thumb-font: 'Luckiest Guy', cursive;
+            --skew-angle: -5deg;
+            --scale-factor: 1;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+        }
+
+        /* Background Preview Modes */
+        .bg-ocean-action {
+            background:
+                radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.25) 0%, rgba(2, 6, 23, 0.85) 85%),
+                repeating-radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.15) 0, rgba(56, 189, 248, 0.15) 20px, transparent 20px, transparent 40px),
+                linear-gradient(135deg, #0369a1 0%, #0284c7 35%, #0c4a6e 100%);
+            position: relative;
+        }
+
+        .bg-transparent-grid {
+            background-color: #1e293b;
+            background-image:
+                linear-gradient(45deg, #0f172a 25%, transparent 25%),
+                linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #0f172a 75%),
+                linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+
+        .bg-dark-studio {
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+        }
+
+        /* ==========================================================================
+           CORE THUMBNAIL TEXT EFFECT (MULTI-LAYERED SVG VECTOR ENGINE)
+           Menggunakan SVG bertumpuk agar gradasi warna 100% menyala & tidak ketutup hitam
+           ========================================================================== */
+        .thumb-svg-stage {
+            width: 100%;
+            max-width: 820px;
+            height: auto;
+            overflow: visible;
+            filter: drop-shadow(0px 14px 20px rgba(0, 0, 0, 0.78));
+            user-select: none;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .svg-text-base {
+            font-family: var(--thumb-font);
+            text-transform: uppercase;
+            text-anchor: middle;
+            dominant-baseline: central;
+            paint-order: stroke fill;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+        }
+
+        /* Kartu Perbandingan Font */
+        .font-card-preview {
+            overflow: visible;
+            filter: drop-shadow(0px 5px 8px rgba(0, 0, 0, 0.65));
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navbar -->
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3 group" title="Kembali ke ReUploader">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 via-amber-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
+                        ThumbText <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">PRO STYLE</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Auto-Style Kuning • Putih • Cyan + Sticker 3D Shadow</p>
+                </div>
+            </a>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="/" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">ReUploader</span>
+                </a>
+                <button id="btnReset" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset Default</span>
+                </button>
+                <button id="btnDownloadPng" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 shadow-lg shadow-amber-500/25 transition flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span>Download PNG</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Live Canvas Preview & Analysis -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Live Preview Box -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-2xl flex flex-col">
+                <!-- Preview Toolbar -->
+                <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Live Real-Time Preview</span>
+                    </div>
+
+                    <!-- Background Switcher -->
+                    <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button data-bg="bg-ocean-action" class="bg-btn active px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+                            Laut / Action
+                        </button>
+                        <button data-bg="bg-transparent-grid" class="bg-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                            Transparan
+                        </button>
+                        <button data-bg="bg-dark-studio" class="bg-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                            Dark Mode
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stage Area -->
+                <div id="previewStage" class="bg-ocean-action relative min-h-[320px] sm:min-h-[380px] flex items-center justify-center p-6 overflow-hidden">
+                    <!-- Decorative subtle water splash rings for Ocean mode -->
+                    <div id="oceanDecor" class="pointer-events-none absolute inset-0 overflow-hidden opacity-40">
+                        <div class="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl"></div>
+                        <div class="absolute -top-16 -right-16 w-72 h-72 rounded-full bg-yellow-400/15 blur-3xl"></div>
+                    </div>
+
+                    <!-- Rendered Thumbnail Vector SVG Container (Anti-Blackout, 100% Gradient) -->
+                    <svg id="thumbSvg" class="thumb-svg-stage" viewBox="0 0 1100 440" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <!-- Gradasi Baris 1: Kuning Terang ke Oranye Emas -->
+                            <linearGradient id="gradYellow" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="12%" stop-color="#FFF900"/>
+                                <stop offset="68%" stop-color="#FFAE00"/>
+                                <stop offset="100%" stop-color="#FF7B00"/>
+                            </linearGradient>
+
+                            <!-- Gradasi Baris 2 & Kata Sambung: Putih Bersih ke Perak Halus -->
+                            <linearGradient id="gradWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="35%" stop-color="#FFFFFF"/>
+                                <stop offset="100%" stop-color="#E2E8F0"/>
+                            </linearGradient>
+
+                            <!-- Gradasi Baris 3: Cyan Terang ke Biru Elektrik -->
+                            <linearGradient id="gradCyan" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="12%" stop-color="#67E8F9"/>
+                                <stop offset="55%" stop-color="#00B4FF"/>
+                                <stop offset="100%" stop-color="#0066FF"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Group dengan Transformasi Kemiringan (Skew & Tilt) -->
+                        <g id="svgTransformGroup" transform="translate(550, 220) rotate(-2) skewX(-5) scale(1)">
+                            <!-- Layer 1 (Paling Belakang): Outer Die-Cut White Sticker -->
+                            <g id="layerWhiteSticker"></g>
+                            <!-- Layer 2 (Tengah): Thick Black Outline + Hard 3D Extrude Shadow -->
+                            <g id="layerBlack3D"></g>
+                            <!-- Layer 3 (Paling Depan): Vibrant Gradient Fill -->
+                            <g id="layerGradientFill"></g>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Quick Tip Footer -->
+                <div class="px-4 py-2.5 bg-slate-950/80 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                    <span>Ketik langsung di panel kanan — warna Kuning, Putih & Cyan otomatis menyala.</span>
+                    <span class="text-slate-500 hidden sm:inline">Multi-Layer Vector SVG</span>
+                </div>
+            </div>
+
+            <!-- Live Font Comparison Cards (Contoh Langsung 4 Jenis Font) -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="eye" class="w-4 h-4 text-amber-400"></i>
+                        Contoh Langsung 4 Gaya Font (Klik untuk Pilih)
+                    </h2>
+                    <span class="text-[11px] text-slate-400">Live Preview</span>
+                </div>
+                <div id="fontComparisonGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Di-render otomatis lewat JS -->
+                </div>
+            </div>
+
+            <!-- CSS & SVG Code Generator Box -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="code-2" class="w-4 h-4 text-amber-400"></i>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Siap Pakai: SVG & CSS Code</span>
+                    </div>
+                    <button id="btnCopyCode" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span id="copyBtnText">Copy CSS & SVG</span>
+                    </button>
+                </div>
+                <div class="p-4 bg-slate-950 overflow-x-auto max-h-64">
+                    <pre id="generatedCodeBox" class="text-xs font-mono text-slate-300 leading-relaxed"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Live Controls -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl flex flex-col gap-5">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="type" class="w-4 h-4 text-yellow-400"></i>
+                        Ketik Teks Thumbnail (Auto-Style)
+                    </h2>
+                </div>
+
+                <!-- Input Baris 1 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="inputLine1" class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-yellow-300 to-orange-500"></span>
+                            Baris 1 (Atas — Kuning Emas)
+                        </label>
+                        <span class="text-[11px] text-slate-500">Utama / Hook</span>
+                    </div>
+                    <input type="text" id="inputLine1" value="ROBBY MANCING" placeholder="Ketik baris atas..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white font-bold uppercase tracking-wide outline-none transition">
+                </div>
+
+                <!-- Input Baris 2 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="inputLine2" class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                            Baris 2 (Tengah — Putih)
+                        </label>
+                        <span class="text-[11px] text-slate-500">Sub-judul / Penghubung</span>
+                    </div>
+                    <input type="text" id="inputLine2" value="DI LAUT BARENG" placeholder="Ketik baris tengah..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-white focus:ring-2 focus:ring-white/20 text-white font-bold uppercase tracking-wide outline-none transition">
+                </div>
+
+                <!-- Input Baris 3 -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="inputLine3" class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-cyan-300 to-blue-600"></span>
+                            Baris 3 (Bawah — Biru Cyan)
+                        </label>
+                        <span class="text-[11px] text-slate-500">Nama / Klimaks</span>
+                    </div>
+                    <input type="text" id="inputLine3" value="NINO DAN CELIBOY" placeholder="Ketik baris bawah..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-white font-bold uppercase tracking-wide outline-none transition">
+
+                    <!-- Toggle Auto-White Connector -->
+                    <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                        <input type="checkbox" id="toggleSmartConnector" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer">
+                        <span class="text-xs text-slate-300">Otomatis ubah kata sambung (<code class="text-cyan-300">DAN, DI, KE, VS, &amp;</code>) di Baris 3 jadi putih kecil</span>
+                    </label>
+                </div>
+
+                <hr class="border-slate-800">
+
+                <!-- Font & Geometry Controls -->
+                <div class="space-y-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kustomisasi Font & Kemiringan</h3>
+
+                    <!-- Font Selector -->
+                    <div class="space-y-1.5">
+                        <label for="fontSelect" class="text-xs font-medium text-slate-300">Pilih Gaya Font</label>
+                        <select id="fontSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 outline-none cursor-pointer">
+                            <option value="'Luckiest Guy', cursive" selected>Luckiest Guy (Persis Gambar Referensi)</option>
+                            <option value="'Titan One', cursive">Titan One (Lebih Bulat & Tebal)</option>
+                            <option value="'Lilita One', cursive">Lilita One (Modern Gaming Bold)</option>
+                            <option value="'Bangers', cursive">Bangers (Komik / Action Ekstrem)</option>
+                        </select>
+                    </div>
+
+                    <!-- Sliders Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Skew / Slant -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Kemiringan (Skew)</span>
+                                <span id="skewVal" class="font-mono text-amber-400">-5°</span>
+                            </div>
+                            <input type="range" id="skewSlider" min="-15" max="10" value="-5" class="w-full accent-amber-400 cursor-pointer">
+                        </div>
+
+                        <!-- Scale -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Ukuran Teks</span>
+                                <span id="scaleVal" class="font-mono text-cyan-400">100%</span>
+                            </div>
+                            <input type="range" id="scaleSlider" min="65" max="125" value="100" class="w-full accent-cyan-400 cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preset Examples -->
+                <div class="pt-2 border-t border-slate-800">
+                    <span class="text-xs font-semibold text-slate-400 block mb-2">Contoh Cepat (Klik untuk coba):</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                            data-l1="ROBBY MANCING" data-l2="DI LAUT BARENG" data-l3="NINO DAN CELIBOY">
+                            🎣 Robby Mancing
+                        </button>
+                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                            data-l1="BY ONE PAKE HERO" data-l2="PALING HARAM DI" data-l3="MOBILE LEGENDS">
+                            🔥 Gaming MLBB
+                        </button>
+                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                            data-l1="24 JAM BERTAHAN" data-l2="DI PULAU TERPENCIL" data-l3="TANPA MAKANAN">
+                            🏝️ Vlog Challenge
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="px-4 py-3 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">Berhasil disalin!</span>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        if (window.lucide) lucide.createIcons();
+
+        // Referensi Elemen DOM
+        const inputLine1 = document.getElementById('inputLine1');
+        const inputLine2 = document.getElementById('inputLine2');
+        const inputLine3 = document.getElementById('inputLine3');
+        const toggleSmartConnector = document.getElementById('toggleSmartConnector');
+
+        const svgTransformGroup = document.getElementById('svgTransformGroup');
+        const layerWhiteSticker = document.getElementById('layerWhiteSticker');
+        const layerBlack3D = document.getElementById('layerBlack3D');
+        const layerGradientFill = document.getElementById('layerGradientFill');
+        const fontComparisonGrid = document.getElementById('fontComparisonGrid');
+
+        const fontSelect = document.getElementById('fontSelect');
+        const skewSlider = document.getElementById('skewSlider');
+        const skewVal = document.getElementById('skewVal');
+        const scaleSlider = document.getElementById('scaleSlider');
+        const scaleVal = document.getElementById('scaleVal');
+
+        const previewStage = document.getElementById('previewStage');
+        const oceanDecor = document.getElementById('oceanDecor');
+        const bgButtons = document.querySelectorAll('.bg-btn');
+        const presetButtons = document.querySelectorAll('.preset-btn');
+
+        const generatedCodeBox = document.getElementById('generatedCodeBox');
+        const btnCopyCode = document.getElementById('btnCopyCode');
+        const copyBtnText = document.getElementById('copyBtnText');
+        const btnDownloadPng = document.getElementById('btnDownloadPng');
+        const btnReset = document.getElementById('btnReset');
+
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Daftar kata penghubung yang otomatis berwarna putih kecil di baris ke-3
+        const CONNECTORS = ['DAN', 'DI', 'KE', 'DARI', 'VS', '&', 'OR', 'AND', 'WITH', 'SAMA', 'BARENG'];
+
+        // Daftar 4 font untuk kartu perbandingan
+        const FONT_OPTIONS = [
+            { id: 'luckiest', name: 'Luckiest Guy', tag: 'Persis Gambar', css: "'Luckiest Guy', cursive" },
+            { id: 'titan', name: 'Titan One', tag: 'Bulat Tebal', css: "'Titan One', cursive" },
+            { id: 'lilita', name: 'Lilita One', tag: 'Gaming Modern', css: "'Lilita One', cursive" },
+            { id: 'bangers', name: 'Bangers', tag: 'Komik Action', css: "'Bangers', cursive" }
+        ];
+
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // Helper membuat elemen SVG dengan namespace yang valid
+        function createSvgEl(tag, attrs = {}) {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                el.setAttribute(k, v);
+            }
+            return el;
+        }
+
+        // Membangun struktur <text> dan <tspan> untuk satu baris
+        function buildSvgLineElement(lineObj, passType, dx = 0, dy = 0) {
+            const textEl = createSvgEl('text', {
+                x: dx,
+                y: lineObj.y + dy,
+                class: 'svg-text-base',
+                'font-size': lineObj.size
+            });
+
+            const words = lineObj.text.split(/\s+/);
+            words.forEach((word, idx) => {
+                const isConn = lineObj.smartConnector && words.length > 1 && idx > 0 && idx < words.length - 1 && CONNECTORS.includes(word);
+                const tspan = createSvgEl('tspan');
+
+                if (idx > 0) {
+                    tspan.setAttribute('dx', '0.24em');
+                }
+
+                if (isConn) {
+                    tspan.setAttribute('font-size', Math.round(lineObj.size * 0.64));
+                    tspan.setAttribute('dy', '-0.06em');
+                } else if (idx > 0 && lineObj.smartConnector) {
+                    // Kembalikan baseline setelah kata sambung yang agak naik
+                    const prevWord = words[idx - 1];
+                    const prevWasConn = idx - 1 > 0 && CONNECTORS.includes(prevWord);
+                    if (prevWasConn) {
+                        tspan.setAttribute('dy', '0.06em');
+                    }
+                }
+
+                if (passType === 'white-sticker') {
+                    tspan.setAttribute('fill', '#FFFFFF');
+                    tspan.setAttribute('stroke', '#FFFFFF');
+                    tspan.setAttribute('stroke-width', Math.round(lineObj.size * 0.34));
+                } else if (passType === 'black-3d') {
+                    tspan.setAttribute('fill', '#111111');
+                    tspan.setAttribute('stroke', '#111111');
+                    tspan.setAttribute('stroke-width', Math.round(lineObj.size * 0.17));
+                } else if (passType === 'gradient-fill') {
+                    const fillUrl = isConn ? 'url(#gradWhite)' : lineObj.fill;
+                    tspan.setAttribute('fill', fillUrl);
+                    tspan.setAttribute('stroke', 'none');
+                }
+
+                tspan.textContent = word;
+                textEl.appendChild(tspan);
+            });
+
+            return textEl;
+        }
+
+        // Update transformasi SVG utama
+        function updateSvgTransform() {
+            const skew = skewSlider.value;
+            const scale = (scaleSlider.value / 100).toFixed(2);
+            svgTransformGroup.setAttribute('transform', `translate(550, 220) rotate(-2) skewX(${skew}) scale(${scale})`);
+        }
+
+        // Fungsi utama render teks real-time ke 3 layer SVG
+        function renderThumbnailText() {
+            layerWhiteSticker.innerHTML = '';
+            layerBlack3D.innerHTML = '';
+            layerGradientFill.innerHTML = '';
+
+            const lines = [
+                { text: inputLine1.value.trim().toUpperCase(), size: 96, fill: 'url(#gradYellow)', y: -115, smartConnector: false },
+                { text: inputLine2.value.trim().toUpperCase(), size: 58, fill: 'url(#gradWhite)',  y: -15,  smartConnector: false },
+                { text: inputLine3.value.trim().toUpperCase(), size: 96, fill: 'url(#gradCyan)',   y: 95,   smartConnector: toggleSmartConnector.checked }
+            ].filter(l => l.text.length > 0);
+
+            lines.forEach(line => {
+                // Pass 1: White Die-Cut Sticker (utama + offset bawah kanan)
+                layerWhiteSticker.appendChild(buildSvgLineElement(line, 'white-sticker', 5, 8));
+                layerWhiteSticker.appendChild(buildSvgLineElement(line, 'white-sticker', 0, 0));
+
+                // Pass 2: Black 3D Extrude Shadow (berlapis dari belakang ke depan)
+                for (let step = 9; step >= 0; step -= 3) {
+                    layerBlack3D.appendChild(buildSvgLineElement(line, 'black-3d', Math.round(step * 0.6), step));
+                }
+
+                // Pass 3: Vibrant Gradient Fill di paling atas (100% tidak ketutup)
+                layerGradientFill.appendChild(buildSvgLineElement(line, 'gradient-fill', 0, 0));
+            });
+
+            updateSvgTransform();
+            renderFontComparisonCards();
+            updateCodeSnippet();
+        }
+
+        function escapeXml(value) {
+            return value.replace(/[<>&"']/g, (ch) => ({
+                '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+            }[ch]));
+        }
+
+        // Render kartu perbandingan contoh 4 jenis font secara live
+        function renderFontComparisonCards() {
+            const sampleTop = escapeXml((inputLine1.value.trim().toUpperCase() || 'ROBBY MANCING').split(/\s+/).slice(0, 2).join(' '));
+            const sampleBot = escapeXml((inputLine3.value.trim().toUpperCase() || 'NINO CELIBOY').split(/\s+/).slice(0, 2).join(' '));
+            const currentFont = fontSelect.value;
+
+            fontComparisonGrid.innerHTML = '';
+
+            FONT_OPTIONS.forEach(fontObj => {
+                const isSelected = currentFont === fontObj.css;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `p-3 rounded-xl border text-left transition flex flex-col gap-2 cursor-pointer ${
+                    isSelected
+                    ? 'bg-slate-800/90 border-amber-400 ring-2 ring-amber-400/25'
+                    : 'bg-slate-950/80 border-slate-800 hover:border-slate-600'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold ${isSelected ? 'text-amber-300' : 'text-slate-200'}">${fontObj.name}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isSelected ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-800 text-slate-400'}">${fontObj.tag}</span>
+                    </div>
+                    <div class="w-full h-24 rounded-lg bg-gradient-to-br from-sky-900/60 via-slate-900 to-slate-950 flex items-center justify-center overflow-hidden p-2">
+                        <svg class="w-full h-full font-card-preview" viewBox="0 0 420 130" xmlns="http://www.w3.org/2000/svg">
+                            <g transform="translate(210, 65) rotate(-2) skewX(-5)" style="font-family: ${fontObj.css};">
+                                <!-- Baris Kuning -->
+                                <text x="2" y="-22" text-anchor="middle" dominant-baseline="central" font-size="38" fill="#FFF" stroke="#FFF" stroke-width="13" stroke-linejoin="round" paint-order="stroke fill">${sampleTop}</text>
+                                <text x="3" y="-19" text-anchor="middle" dominant-baseline="central" font-size="38" fill="#111" stroke="#111" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill">${sampleTop}</text>
+                                <text x="0" y="-23" text-anchor="middle" dominant-baseline="central" font-size="38" fill="url(#gradYellow)">${sampleTop}</text>
+                                <!-- Baris Cyan -->
+                                <text x="2" y="24" text-anchor="middle" dominant-baseline="central" font-size="36" fill="#FFF" stroke="#FFF" stroke-width="13" stroke-linejoin="round" paint-order="stroke fill">${sampleBot}</text>
+                                <text x="3" y="27" text-anchor="middle" dominant-baseline="central" font-size="36" fill="#111" stroke="#111" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill">${sampleBot}</text>
+                                <text x="0" y="23" text-anchor="middle" dominant-baseline="central" font-size="36" fill="url(#gradCyan)">${sampleBot}</text>
+                            </g>
+                        </svg>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    fontSelect.value = fontObj.css;
+                    document.documentElement.style.setProperty('--thumb-font', fontObj.css);
+                    renderThumbnailText();
+                    showToast(`Font diubah ke ${fontObj.name}`);
+                });
+
+                fontComparisonGrid.appendChild(card);
+            });
+        }
+
+        // Update kode SVG + CSS yang bisa di-copy user
+        function updateCodeSnippet() {
+            const selectedFont = fontSelect.value;
+            const skewAngle = skewSlider.value;
+            const l1 = inputLine1.value.trim().toUpperCase() || 'ROBBY MANCING';
+            const l2 = inputLine2.value.trim().toUpperCase() || 'DI LAUT BARENG';
+            const l3 = inputLine3.value.trim().toUpperCase() || 'NINO DAN CELIBOY';
+
+            const codeString = `<!-- 1. Import Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Titan+One&family=Lilita+One&family=Bangers&display=swap" rel="stylesheet">
+
+<!-- 2. Multi-Layer Vector SVG (Anti-Blackout, 100% Gradient Menyala) -->
+<svg viewBox="0 0 1100 440" style="width:100%; max-width:820px; filter:drop-shadow(0 14px 20px rgba(0,0,0,.78)); font-family:${selectedFont};">
+  <defs>
+    <linearGradient id="gradYellow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="12%" stop-color="#FFF900"/><stop offset="68%" stop-color="#FFAE00"/><stop offset="100%" stop-color="#FF7B00"/>
+    </linearGradient>
+    <linearGradient id="gradWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="35%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="gradCyan" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="12%" stop-color="#67E8F9"/><stop offset="55%" stop-color="#00B4FF"/><stop offset="100%" stop-color="#0066FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(550,220) rotate(-2) skewX(${skewAngle})" text-anchor="middle" dominant-baseline="central" stroke-linejoin="round" paint-order="stroke fill">
+    <!-- Layer 1: Outer White Sticker -->
+    <text y="-115" font-size="96" fill="#FFF" stroke="#FFF" stroke-width="32">${l1}</text>
+    <text y="-15"  font-size="58" fill="#FFF" stroke="#FFF" stroke-width="20">${l2}</text>
+    <text y="95"   font-size="96" fill="#FFF" stroke="#FFF" stroke-width="32">${l3}</text>
+    <!-- Layer 2: Black 3D Shadow Outline -->
+    <text x="4" y="-108" font-size="96" fill="#111" stroke="#111" stroke-width="17">${l1}</text>
+    <text x="4" y="-8"   font-size="58" fill="#111" stroke="#111" stroke-width="11">${l2}</text>
+    <text x="4" y="102"  font-size="96" fill="#111" stroke="#111" stroke-width="17">${l3}</text>
+    <!-- Layer 3: Gradient Fill (Top) -->
+    <text y="-115" font-size="96" fill="url(#gradYellow)">${l1}</text>
+    <text y="-15"  font-size="58" fill="url(#gradWhite)">${l2}</text>
+    <text y="95"   font-size="96" fill="url(#gradCyan)">${l3}</text>
+  </g>
+</svg>`;
+
+            generatedCodeBox.textContent = codeString;
+        }
+
+        // Event Listeners Input Real-time
+        [inputLine1, inputLine2, inputLine3].forEach(el => {
+            el.addEventListener('input', renderThumbnailText);
+        });
+        toggleSmartConnector.addEventListener('change', renderThumbnailText);
+
+        // Font selector
+        fontSelect.addEventListener('change', (e) => {
+            document.documentElement.style.setProperty('--thumb-font', e.target.value);
+            renderThumbnailText();
+        });
+
+        // Skew slider
+        skewSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            skewVal.textContent = `${val}°`;
+            updateSvgTransform();
+            updateCodeSnippet();
+        });
+
+        // Scale slider
+        scaleSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            scaleVal.textContent = `${val}%`;
+            updateSvgTransform();
+        });
+
+        // Background Switcher
+        bgButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                bgButtons.forEach(b => {
+                    b.classList.remove('active', 'bg-sky-500/20', 'text-sky-300', 'border', 'border-sky-500/40');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('active', 'bg-sky-500/20', 'text-sky-300', 'border', 'border-sky-500/40');
+                btn.classList.remove('text-slate-400');
+
+                const bgClass = btn.getAttribute('data-bg');
+                previewStage.className = `${bgClass} relative min-h-[320px] sm:min-h-[380px] flex items-center justify-center p-6 overflow-hidden`;
+                oceanDecor.style.display = bgClass === 'bg-ocean-action' ? 'block' : 'none';
+            });
+        });
+
+        // Preset buttons
+        presetButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                inputLine1.value = btn.getAttribute('data-l1');
+                inputLine2.value = btn.getAttribute('data-l2');
+                inputLine3.value = btn.getAttribute('data-l3');
+                renderThumbnailText();
+                showToast('Template teks diterapkan!');
+            });
+        });
+
+        // Reset Default
+        btnReset.addEventListener('click', () => {
+            inputLine1.value = 'ROBBY MANCING';
+            inputLine2.value = 'DI LAUT BARENG';
+            inputLine3.value = 'NINO DAN CELIBOY';
+            toggleSmartConnector.checked = true;
+            fontSelect.value = "'Luckiest Guy', cursive";
+            document.documentElement.style.setProperty('--thumb-font', "'Luckiest Guy', cursive");
+            skewSlider.value = -5;
+            skewVal.textContent = '-5°';
+            scaleSlider.value = 100;
+            scaleVal.textContent = '100%';
+            renderThumbnailText();
+            showToast('Dikembalikan ke pengaturan awal');
+        });
+
+        // Copy CSS & SVG Code
+        btnCopyCode.addEventListener('click', () => {
+            const textArea = document.createElement('textarea');
+            textArea.value = generatedCodeBox.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                copyBtnText.textContent = 'Tersalin!';
+                showToast('Kode SVG & CSS berhasil disalin ke clipboard!');
+                setTimeout(() => {
+                    copyBtnText.textContent = 'Copy CSS & SVG';
+                }, 2000);
+            } catch (err) {
+                showToast('Gagal menyalin kode.');
+            }
+            document.body.removeChild(textArea);
+        });
+
+        // ==========================================================================
+        // NATIVE HTML5 CANVAS PNG EXPORTER (100% Tajam & Transparan Tanpa Artefak)
+        // ==========================================================================
+        btnDownloadPng.addEventListener('click', async () => {
+            try {
+                await document.fonts.ready;
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                // Resolusi tinggi untuk thumbnail YouTube (1920x1080)
+                canvas.width = 1920;
+                canvas.height = 1080;
+
+                const fontName = fontSelect.value.split(',')[0].replace(/['"]/g, '');
+                const skewDeg = parseFloat(skewSlider.value);
+                const skewRad = (skewDeg * Math.PI) / 180;
+                const rotRad = (-2 * Math.PI) / 180;
+
+                const lines = [
+                    { text: inputLine1.value.trim().toUpperCase(), size: 175, type: 'yellow', yOffset: -165 },
+                    { text: inputLine2.value.trim().toUpperCase(), size: 105, type: 'white',  yOffset: -15 },
+                    { text: inputLine3.value.trim().toUpperCase(), size: 175, type: 'cyan',   yOffset: 150 }
+                ].filter(l => l.text.length > 0);
+
+                if (lines.length === 0) {
+                    showToast('Ketik teks dulu sebelum download!');
+                    return;
+                }
+
+                // Helper menggambar 1 baris ber-token dengan layer stiker putih, shadow 3D hitam, dan gradasi
+                const drawStyledLine = (lineObj, pass) => {
+                    const words = lineObj.text.split(/\s+/);
+                    const isLine3 = lineObj.type === 'cyan';
+
+                    // Hitung lebar total baris agar center
+                    const tokenMetrics = words.map((word, idx) => {
+                        const isConn = isLine3 && toggleSmartConnector.checked && words.length > 1 && idx > 0 && idx < words.length - 1 && CONNECTORS.includes(word);
+                        const fontSize = isConn ? Math.round(lineObj.size * 0.64) : lineObj.size;
+                        ctx.font = `900 ${fontSize}px "${fontName}", sans-serif`;
+                        const width = ctx.measureText(word).width;
+                        const gap = fontSize * 0.24;
+                        return { word, fontSize, width, gap, isConn };
+                    });
+
+                    const totalWidth = tokenMetrics.reduce((acc, t, i) => acc + t.width + (i < tokenMetrics.length - 1 ? t.gap : 0), 0);
+                    let currentX = -totalWidth / 2;
+
+                    tokenMetrics.forEach(t => {
+                        ctx.font = `900 ${t.fontSize}px "${fontName}", sans-serif`;
+                        ctx.textBaseline = 'middle';
+                        ctx.textAlign = 'left';
+                        ctx.lineJoin = 'round';
+                        ctx.lineCap = 'round';
+
+                        const yPos = lineObj.yOffset + (t.isConn ? -8 : 0);
+
+                        if (pass === 'white-sticker') {
+                            // Outer Sticker Putih + Offset
+                            ctx.strokeStyle = '#FFFFFF';
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.lineWidth = t.fontSize * 0.34;
+                            ctx.strokeText(t.word, currentX + 6, yPos + 10);
+                            ctx.fillText(t.word, currentX + 6, yPos + 10);
+                            ctx.strokeText(t.word, currentX, yPos);
+                            ctx.fillText(t.word, currentX, yPos);
+                        } else if (pass === 'black-3d') {
+                            // 3D Extrude Shadow Hitam
+                            ctx.strokeStyle = '#000000';
+                            ctx.fillStyle = '#000000';
+                            ctx.lineWidth = t.fontSize * 0.18;
+                            for (let d = 1; d <= 14; d += 2) {
+                                ctx.strokeText(t.word, currentX + d * 0.65, yPos + d);
+                            }
+                            // Outline Hitam Utama
+                            ctx.strokeStyle = '#111111';
+                            ctx.lineWidth = t.fontSize * 0.17;
+                            ctx.strokeText(t.word, currentX, yPos);
+                        } else if (pass === 'gradient-fill') {
+                            const grad = ctx.createLinearGradient(0, yPos - t.fontSize * 0.5, 0, yPos + t.fontSize * 0.5);
+                            if (t.isConn || lineObj.type === 'white') {
+                                grad.addColorStop(0.2, '#FFFFFF');
+                                grad.addColorStop(1, '#E2E8F0');
+                            } else if (lineObj.type === 'yellow') {
+                                grad.addColorStop(0.15, '#FFF900');
+                                grad.addColorStop(0.7, '#FFAE00');
+                                grad.addColorStop(1, '#FF8800');
+                            } else if (lineObj.type === 'cyan') {
+                                grad.addColorStop(0.15, '#67E8F9');
+                                grad.addColorStop(0.6, '#00B4FF');
+                                grad.addColorStop(1, '#0066FF');
+                            }
+                            ctx.fillStyle = grad;
+                            ctx.fillText(t.word, currentX, yPos);
+                        }
+
+                        currentX += t.width + t.gap;
+                    });
+                };
+
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotRad);
+                // Apply horizontal skew transform
+                ctx.transform(1, 0, Math.tan(skewRad), 1, 0, 0);
+
+                // Pass 1: Drop shadow lembut di belakang seluruh stiker
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+                ctx.shadowBlur = 32;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 18;
+                lines.forEach(line => drawStyledLine(line, 'white-sticker'));
+                ctx.restore();
+
+                // Pass 2: White sticker solid bersih
+                lines.forEach(line => drawStyledLine(line, 'white-sticker'));
+
+                // Pass 3: Black outline + 3D extrude shadow
+                lines.forEach(line => drawStyledLine(line, 'black-3d'));
+
+                // Pass 4: Gradient fill tajam di paling depan
+                lines.forEach(line => drawStyledLine(line, 'gradient-fill'));
+
+                ctx.restore();
+
+                // Trigger Download PNG
+                const link = document.createElement('a');
+                link.download = `thumbnail-text-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+
+                showToast('PNG Transparan berhasil didownload!');
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan saat merender PNG.');
+            }
+        });
+
+        // Render awal saat halaman dibuka
+        renderThumbnailText();
+    </script>
+</body>
+</html>

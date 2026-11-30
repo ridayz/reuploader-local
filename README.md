@@ -59,6 +59,19 @@ Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama deng
 
 Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
+## Generator teks thumbnail
+
+Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.html> di tab baru, jadi job yang sedang berjalan tidak terganggu.
+
+- Tiga baris teks (kuning, putih, cyan) dengan pratinjau SVG langsung.
+- Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
+- Slider kemiringan (skew) dan ukuran teks, plus preset contoh cepat.
+- Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
+- Tombol **Download PNG** menghasilkan PNG transparan 1920×1080 siap dipasang di editor.
+- Kotak kode menyediakan SVG + CSS untuk disalin.
+
+Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. PNG hasil generator belum otomatis masuk ke job; pasang lewat panel **Thumbnail → unggah gambar sendiri**, atau integrasikan nanti ke `setCustomThumbnail`.
+
 ## Data & penyimpanan
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
