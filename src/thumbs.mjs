@@ -13,7 +13,7 @@ function pick(candidates) {
 }
 
 const HEADLINE = pick(['Arial Black', 'Arial', 'Segoe UI', 'sans-serif']);
-const IMPACT = pick(['Impact', 'Arial Black', 'Arial', 'sans-serif']);
+const IMPACT = pick(['Haettenschweiler', 'Franklin Gothic Heavy', 'Impact', 'Arial Black', 'Arial', 'sans-serif']);
 const UI = pick(['Segoe UI', 'Arial', 'sans-serif']);
 
 export const VARIANT_META = [

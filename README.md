@@ -49,7 +49,7 @@ Variasi thumbnail yang dibuat otomatis:
 
 | Varian | Karakter |
 | --- | --- |
-| Impact | Crop dekat, judul besar, panah dan lingkaran sorotan |
+| Impact | Crop dekat, judul font condensed tebal, panah dan lingkaran sorotan |
 | Frame | Frame video lain, judul di tengah bawah |
 | Duotone | Grayscale + wash lime, kontras tinggi |
 | Bersih | Crop penuh, tipografi lebih kecil |
