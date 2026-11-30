@@ -17,10 +17,10 @@ const IMPACT = pick(['Haettenschweiler', 'Franklin Gothic Heavy', 'Impact', 'Ari
 const UI = pick(['Segoe UI', 'Arial', 'sans-serif']);
 
 export const VARIANT_META = [
-  { id: 'impact', label: 'Impact', note: 'Potongan dekat, judul besar, panah sorotan' },
-  { id: 'frame', label: 'Frame', note: 'Frame lain, judul tengah' },
-  { id: 'duotone', label: 'Duotone', note: 'Lime wash, kontras tinggi' },
-  { id: 'clean', label: 'Bersih', note: 'Foto penuh, label kecil' },
+  { id: 'impact', label: 'Impact', note: 'Frame dekat, judul tebal, tanpa aksen' },
+  { id: 'frame', label: 'Frame', note: 'Frame lain, judul bawah' },
+  { id: 'duotone', label: 'Duotone', note: 'Hitam putih kontras, judul tebal' },
+  { id: 'clean', label: 'Bersih', note: 'Frame penuh, tipografi ringan' },
 ];
 
 const STOPWORDS = new Set([
@@ -221,110 +221,26 @@ function channelTag(ctx, channel, { light = false } = {}) {
   return width;
 }
 
-function durationBadge(ctx, duration) {
-  if (!duration) return;
-  const text = duration;
+function drawImpact(ctx, img, { text, seed }) {
   ctx.save();
-  ctx.font = `600 22px "${UI}"`;
-  const width = ctx.measureText(text).width + 28;
-  const x = W - 48 - width;
-  const y = H - 48 - 40;
-  ctx.fillStyle = 'rgba(3,6,7,0.72)';
-  rounded(ctx, x, y, width, 40, 8);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x + 14, y + 21);
-  ctx.restore();
-}
-
-function limeRule(ctx, x, y, width = 88) {
-  ctx.fillStyle = LIME;
-  ctx.fillRect(x, y, width, 5);
-}
-
-function clickbaitMarks(ctx) {
-  ctx.save();
-  ctx.translate(880, 330);
-  ctx.rotate(-0.12);
-  ctx.strokeStyle = '#ff3b30';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.shadowColor = 'rgba(0,0,0,0.5)';
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 190, 150, 0, 0.18, Math.PI * 2 - 0.22);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 197, 157, 0, 0.45, Math.PI * 1.85);
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(560, 470);
-  ctx.rotate(-0.45);
-  ctx.fillStyle = '#ffe600';
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 14;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(220, 0);
-  ctx.lineTo(220, -24);
-  ctx.lineTo(286, 18);
-  ctx.lineTo(220, 60);
-  ctx.lineTo(220, 36);
-  ctx.lineTo(0, 36);
-  ctx.closePath();
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(2,4,5,0.9)';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(W - 52, 112);
-  ctx.rotate(0.06);
-  ctx.font = `900 28px "${HEADLINE}"`;
-  const label = 'WAJIB TONTON';
-  const width = ctx.measureText(label).width + 34;
-  ctx.fillStyle = '#ff3b30';
-  rounded(ctx, -width, -26, width, 52, 8);
-  ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, -width + 17, 1);
-  ctx.restore();
-}
-
-function drawImpact(ctx, img, { text, channel, duration, seed }) {
+  ctx.filter = 'saturate(1.08) contrast(1.08)';
   drawCover(ctx, img, {
-    zoom: 1.04 + (seed % 5) * 0.012,
-    focusX: 0.5,
-    focusY: 0.46,
+    zoom: 1.18 + (seed % 4) * 0.02,
+    focusX: seed % 2 ? 0.42 : 0.58,
+    focusY: 0.44,
+    mirror: seed % 3 === 0,
   });
-  leftShade(ctx, 0.94);
-  bottomShade(ctx, 0.55);
+  ctx.restore();
+  leftShade(ctx, 0.9);
+  bottomShade(ctx, 0.6);
   vignette(ctx);
-
-  durationBadge(ctx, duration);
-  clickbaitMarks(ctx);
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text.toUpperCase(), {
-    maxWidth: 800,
+    maxWidth: 840,
     maxLines: 3,
-    maxSize: 112,
-    minSize: 62,
+    maxSize: 104,
+    minSize: 58,
     family: IMPACT,
     weight: '400',
   });
@@ -333,25 +249,22 @@ function drawImpact(ctx, img, { text, channel, duration, seed }) {
   ctx.textBaseline = 'alphabetic';
   ctx.font = `400 ${block.size}px "${IMPACT}"`;
   ctx.strokeStyle = 'rgba(2,4,5,0.92)';
-  ctx.lineWidth = Math.max(6, block.size * 0.075);
-  ctx.shadowColor = 'rgba(0,0,0,0.35)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 4;
+  ctx.lineWidth = Math.max(6, block.size * 0.07);
+  ctx.shadowColor = 'rgba(0,0,0,0.32)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
 
-  let baseline = 622;
   const totalHeight = block.lines.length * block.lineHeight;
-  baseline = Math.min(baseline, H - 92);
+  const baseline = Math.min(H - 70, 640);
   let y = baseline - totalHeight + block.lineHeight * 0.78;
   for (const line of block.lines) {
     richLine(ctx, line, 64, y, keyword, '#ffffff');
     y += block.lineHeight;
   }
   ctx.restore();
-
-  limeRule(ctx, 64, 656, 104);
 }
 
-function drawFrame(ctx, img, { text, channel, duration }) {
+function drawFrame(ctx, img, { text }) {
   ctx.save();
   ctx.filter = 'saturate(1.14) contrast(1.06) brightness(0.96)';
   drawCover(ctx, img, { zoom: 1.12, focusX: 0.5, focusY: 0.46 });
@@ -362,8 +275,6 @@ function drawFrame(ctx, img, { text, channel, duration }) {
     [1, 'rgba(3,6,7,0)'],
   ]);
   vignette(ctx);
-
-  durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text, {
@@ -392,31 +303,16 @@ function drawFrame(ctx, img, { text, channel, duration }) {
   }
   ctx.restore();
 
-  limeRule(ctx, W / 2 - 52, H - 112, 104);
 }
 
-function drawDuotone(ctx, img, { text, channel, duration }) {
+function drawDuotone(ctx, img, { text }) {
   ctx.save();
-  ctx.filter = 'grayscale(1) contrast(1.22) brightness(0.94)';
-  drawCover(ctx, img, { zoom: 1.1, focusX: 0.52 });
-  ctx.restore();
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = LIME;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  ctx.fillStyle = 'rgba(2,8,10,0.35)';
-  ctx.fillRect(0, 0, W, H);
+  ctx.filter = 'grayscale(1) contrast(1.28) brightness(0.98)';
+  drawCover(ctx, img, { zoom: 1.14, focusX: 0.48, focusY: 0.5 });
   ctx.restore();
 
   leftShade(ctx, 0.88);
   vignette(ctx);
-
-  durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text.toUpperCase(), {
@@ -445,10 +341,9 @@ function drawDuotone(ctx, img, { text, channel, duration }) {
   }
   ctx.restore();
 
-  limeRule(ctx, 64, 656, 72);
 }
 
-function drawClean(ctx, img, { text, channel, duration, seed }) {
+function drawClean(ctx, img, { text, seed }) {
   ctx.save();
   ctx.filter = 'saturate(0.92) contrast(1.04)';
   drawCover(ctx, img, {
@@ -465,8 +360,6 @@ function drawClean(ctx, img, { text, channel, duration, seed }) {
   ]);
   bottomShade(ctx, 0.86);
   vignette(ctx);
-
-  durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text, {
@@ -494,7 +387,6 @@ function drawClean(ctx, img, { text, channel, duration, seed }) {
   }
   ctx.restore();
 
-  limeRule(ctx, 64, 656, 56);
 }
 
 function signature(source) {
@@ -574,22 +466,27 @@ export async function generateThumbnails({
   }
   if (!loaded.length) throw new Error('Gambar sumber tidak bisa dibaca');
 
-  const base = loaded.find((item) => item.key === 'thumb') || loaded[0];
-  const frameA = loaded.find((item) => item.key === 'frame1') || base;
-  const frameB = loaded.find((item) => item.key === 'frame2') || frameA;
-  const frameC = loaded.find((item) => item.key === 'frame3') || frameB;
+  // Thumbnail sumber hanya jadi acuan skor "beda", bukan gambar dasar.
+  const reference = loaded.find((item) => item.key === 'thumb') || loaded[0];
+  const frameImages = loaded
+    .filter((item) => item.key.startsWith('frame'))
+    .map((item) => item.image);
+  const frameA = frameImages[0] || reference.image;
+  const frameB = frameImages[1] || frameImages[0] || reference.image;
+  const frameC = frameImages[2] || frameImages[1] || frameImages[0] || reference.image;
 
   const headline = titleCase(cleanTitle(text || title) || 'Tanpa judul').slice(0, 78);
   const common = { text: headline, channel, duration, seed };
 
-  const sourceSig = signature(base.image);
+  const sourceSig = signature(reference.image);
   const variants = [];
 
+  // Selalu pakai frame video supaya hasilnya bukan salinan thumbnail sumber.
   const plan = [
-    { id: 'impact', image: base.image },
-    { id: 'frame', image: frameA.image },
-    { id: 'duotone', image: frameB.image },
-    { id: 'clean', image: frameC.image },
+    { id: 'impact', image: frameA },
+    { id: 'frame', image: frameB },
+    { id: 'duotone', image: frameC },
+    { id: 'clean', image: frameA },
   ];
 
   for (const item of plan) {
