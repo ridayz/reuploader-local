@@ -1,10 +1,6 @@
 node_modules/
-dist/
-backend/work/
-*.mp4
-*.jpg
-*.log
-__pycache__/
-*.pyc
+data/
+bin/
 .env
-
+*.log
+.DS_Store

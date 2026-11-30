@@ -1,21 +1,92 @@
-# Reuploader
+# ReUploader
 
-Link panjang → kompilasi momen 10–15 menit. Siap upload.
+Status: `review`
 
-- **Jalur momen**: analisis via Cheat Clip (`/api/analyze` + heatmap + custom mood focus),
-  ambil momen skor tertinggi sampai total 10–15 menit, gabung + subtitle Whisper.
-- **Jalur langsung**: video ≤90 dtk → render vertikal + bumper + subtitle.
-- Output: MP4 + judul + caption + hashtag, tombol buka halaman upload (YT/TikTok/FB).
+Aplikasi lokal untuk mengunggah ulang video YouTube ke channel sendiri. Tempel satu link, aplikasi mengunduh videonya, membuat empat thumbnail yang sengaja dibedakan dari gambar sumber, lalu mengunggah video beserta thumbnail pilihan ke YouTube.
 
-## Jalan lokal
+UI memakai gaya OpenRouter: latar gelap kehijauan, aksen lime, tipografi Plus Jakarta Sans, dan panel berbatas tipis. Tersedia tema terang.
 
-Butuh: Cheat Clip API (`:8000`), 9Router (`:20128`), ffmpeg, Python (faster-whisper).
+## Cara jalankan
 
-```powershell
-# backend :8001
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
-# frontend :5174
-cd frontend; npm install; npm run dev
+Butuh Node.js 20 atau lebih baru.
+
+```bash
+npm install
+npm run setup     # mengunduh yt-dlp ke bin/ (ffmpeg sudah lewat ffmpeg-static)
+npm start
 ```
 
-Lihat `../PORTS.md` untuk peta port. API key agen diisi di UI (tidak disimpan di repo).
+Buka <http://127.0.0.1:4321>. Untuk mode pengembangan dengan auto-restart: `npm run dev`.
+
+Pemeriksaan cepat:
+
+```bash
+npm run check
+```
+
+Perintah ini menguji yt-dlp, ffmpeg, pembuatan empat varian thumbnail, dan endpoint `/api/health`.
+
+## Hubungkan YouTube
+
+1. Di Google Cloud, aktifkan **YouTube Data API v3** untuk sebuah project.
+2. Buat kredensial **OAuth client ID** dengan tipe **Web application**.
+3. Daftarkan redirect URI persis: `http://127.0.0.1:4321/api/auth/callback`.
+4. Buka **Pengaturan**, isi Client ID dan Client secret, lalu simpan.
+5. Klik **Hubungkan**, pilih akun Google yang memiliki channel target, dan setujui scope `youtube.upload` serta `youtube.readonly`.
+6. Halaman akan kembali ke Pengaturan dengan status channel terhubung.
+
+Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.gitignore` dan tidak pernah dikirim ke browser selain status `connected`, nama channel, dan informasi apakah secret sudah diisi.
+
+## Pakai
+
+1. Di halaman **Upload baru**, tempel link YouTube (`watch`, `youtu.be`, `/shorts`, `/live`) lalu klik **Proses**. Tombol **Tempel** hanya mengambil link YouTube dari clipboard; teks lain seperti nama atau catatan diabaikan.
+2. Tunggu tahap metadata → unduh → thumbnail. Progres bisa dipantau langsung.
+3. Di panel **Thumbnail**, pilih salah satu varian atau unggah gambar sendiri. Kolom teks singkat bisa dipakai untuk mengubah judul pada thumbnail lalu **Terapkan**.
+4. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
+5. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
+
+Variasi thumbnail yang dibuat otomatis:
+
+| Varian | Karakter |
+| --- | --- |
+| Impact | Crop dekat, judul besar di sisi kiri |
+| Frame | Frame video lain, judul di tengah bawah |
+| Duotone | Grayscale + wash lime, kontras tinggi |
+| Bersih | Crop penuh, tipografi lebih kecil |
+
+Skor "beda" di tiap varian adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
+
+Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Thumbnail kustom hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
+
+## Data & penyimpanan
+
+- `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
+- `data/jobs.json` — indeks seluruh job.
+- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail.
+- `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
+
+Halaman **Pengaturan → Alat & penyimpanan** bisa memasang ulang yt-dlp dan menghapus file video dari job yang sudah selesai. Video dari job yang belum selesai sengaja disimpan agar tetap bisa diunggah.
+
+File sementara/probe selalu taruh di `D:\tmp\reuploader\`, **jangan di drive C**. Setelah selesai, folder itu boleh dihapus.
+
+Aplikasi hanya mendengarkan di `127.0.0.1`. Untuk video yang memerlukan login, set `YTDLP_COOKIES` ke file cookies berformat Netscape (lihat `.env.example`). Jangan simpan cookies di repo.
+
+## Catatan hak
+
+Alat ini netral: tanggung jawab atas hak cipta, lisensi, dan kepatuhan terhadap kebijakan konten YouTube ada pada pengguna. Centang konfirmasi hak unggah hanya tersedia sebagai pengingat, bukan jaminan.
+
+## Troubleshooting
+
+- **"yt-dlp belum terpasang"** — jalankan `npm run setup` atau klik **Pasang yt-dlp** di Pengaturan.
+- **"File video tidak ditemukan setelah unduhan"** — pastikan ffmpeg bisa diakses. Aplikasi memberi tahu yt-dlp letak `ffmpeg.exe` dari `ffmpeg-static` dan punya fallback penggabungan video+audio.
+- **"YouTube belum terhubung"** — periksa Client ID/secret, redirect URI yang terdaftar, dan klik **Hubungkan** ulang.
+- **"custom thumbnail gagal"** — verifikasi channel dan izin `youtube.upload`, lalu coba lagi dari job yang sudah ada.
+- **Port 4321 dipakai** — set `PORT` lain di environment; redirect URI di Google Cloud harus ikut diubah.
+
+Reproduksi cepat dari contoh link:
+
+```bash
+curl -X POST http://127.0.0.1:4321/api/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://www.youtube.com/watch?v=U84gwLKWJz8"}'
+```

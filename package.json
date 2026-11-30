@@ -1,0 +1,20 @@
+{
+  "name": "reuploader",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tempel link YouTube, unduh, bikin thumbnail berbeda, lalu upload ke channel sendiri",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "setup": "node scripts/setup-tools.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
+    "ffmpeg-static": "^5.2.0"
+  }
+}
