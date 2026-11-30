@@ -1,6 +1,6 @@
 # ReUploader
 
-Status: `review`
+Status: `done`
 
 Aplikasi lokal untuk mengunggah ulang video YouTube ke channel sendiri. Tempel satu link, aplikasi mengunduh videonya, membuat empat thumbnail yang sengaja dibedakan dari gambar sumber, lalu mengunggah video beserta thumbnail pilihan ke YouTube.
 
@@ -56,7 +56,7 @@ Variasi thumbnail yang dibuat otomatis:
 
 Skor "beda" di tiap varian adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
-Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Thumbnail kustom hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
+Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
 ## Data & penyimpanan
 
@@ -81,6 +81,7 @@ Alat ini netral: tanggung jawab atas hak cipta, lisensi, dan kepatuhan terhadap 
 - **"File video tidak ditemukan setelah unduhan"** — pastikan ffmpeg bisa diakses. Aplikasi memberi tahu yt-dlp letak `ffmpeg.exe` dari `ffmpeg-static` dan punya fallback penggabungan video+audio.
 - **"YouTube belum terhubung"** — periksa Client ID/secret, redirect URI yang terdaftar, dan klik **Hubungkan** ulang.
 - **"custom thumbnail gagal"** — verifikasi channel dan izin `youtube.upload`, lalu coba lagi dari job yang sudah ada.
+- **"Tidak dapat diproses · durasi terlalu panjang"** — channel belum terverifikasi membatasi video maksimal 15 menit. Potong videonya atau verifikasi channel.
 - **Port 4321 dipakai** — set `PORT` lain di environment; redirect URI di Google Cloud harus ikut diubah.
 
 Reproduksi cepat dari contoh link:
