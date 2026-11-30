@@ -17,7 +17,7 @@ const IMPACT = pick(['Impact', 'Arial Black', 'Arial', 'sans-serif']);
 const UI = pick(['Segoe UI', 'Arial', 'sans-serif']);
 
 export const VARIANT_META = [
-  { id: 'impact', label: 'Impact', note: 'Potongan dekat, judul besar' },
+  { id: 'impact', label: 'Impact', note: 'Potongan dekat, judul besar, panah sorotan' },
   { id: 'frame', label: 'Frame', note: 'Frame lain, judul tengah' },
   { id: 'duotone', label: 'Duotone', note: 'Lime wash, kontras tinggi' },
   { id: 'clean', label: 'Bersih', note: 'Foto penuh, label kecil' },
@@ -246,6 +246,66 @@ function limeRule(ctx, x, y, width = 88) {
   ctx.fillRect(x, y, width, 5);
 }
 
+function clickbaitMarks(ctx) {
+  ctx.save();
+  ctx.translate(880, 330);
+  ctx.rotate(-0.12);
+  ctx.strokeStyle = '#ff3b30';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 190, 150, 0, 0.18, Math.PI * 2 - 0.22);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 197, 157, 0, 0.45, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(560, 470);
+  ctx.rotate(-0.45);
+  ctx.fillStyle = '#ffe600';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(220, 0);
+  ctx.lineTo(220, -24);
+  ctx.lineTo(286, 18);
+  ctx.lineTo(220, 60);
+  ctx.lineTo(220, 36);
+  ctx.lineTo(0, 36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(2,4,5,0.9)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(W - 52, 112);
+  ctx.rotate(0.06);
+  ctx.font = `900 28px "${HEADLINE}"`;
+  const label = 'WAJIB TONTON';
+  const width = ctx.measureText(label).width + 34;
+  ctx.fillStyle = '#ff3b30';
+  rounded(ctx, -width, -26, width, 52, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, -width + 17, 1);
+  ctx.restore();
+}
+
 function drawImpact(ctx, img, { text, channel, duration, seed }) {
   drawCover(ctx, img, {
     zoom: 1.04 + (seed % 5) * 0.012,
@@ -256,8 +316,8 @@ function drawImpact(ctx, img, { text, channel, duration, seed }) {
   bottomShade(ctx, 0.55);
   vignette(ctx);
 
-  channelTag(ctx, channel);
   durationBadge(ctx, duration);
+  clickbaitMarks(ctx);
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text.toUpperCase(), {
@@ -303,7 +363,6 @@ function drawFrame(ctx, img, { text, channel, duration }) {
   ]);
   vignette(ctx);
 
-  channelTag(ctx, channel);
   durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
@@ -357,7 +416,6 @@ function drawDuotone(ctx, img, { text, channel, duration }) {
   leftShade(ctx, 0.88);
   vignette(ctx);
 
-  channelTag(ctx, channel);
   durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
@@ -408,7 +466,6 @@ function drawClean(ctx, img, { text, channel, duration, seed }) {
   bottomShade(ctx, 0.86);
   vignette(ctx);
 
-  channelTag(ctx, channel);
   durationBadge(ctx, duration);
 
   const keyword = pickKeyword(text);
