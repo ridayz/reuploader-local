@@ -526,7 +526,7 @@ export async function generateThumbnails({
   }
   if (!loaded.length) throw new Error('Gambar sumber tidak bisa dibaca');
 
-  // Thumbnail sumber hanya jadi acuan skor "beda", bukan gambar dasar.
+  // Thumbnail sumber jadi pilihan "Asli"; varian lain tetap dari frame video.
   const reference = loaded.find((item) => item.key === 'thumb') || loaded[0];
   const frameImages = loaded
     .filter((item) => item.key.startsWith('frame'))
@@ -558,6 +558,19 @@ export async function generateThumbnails({
       ...meta,
       file,
       score: difference(sourceSig, signature(canvas)),
+    });
+  }
+
+  if (
+    loaded.some((item) => item.key === 'thumb') &&
+    fs.existsSync(path.join(jobDir, 'source-thumb.jpg'))
+  ) {
+    variants.unshift({
+      id: 'source',
+      label: 'Asli',
+      note: 'Thumbnail dari link sumber',
+      file: 'source-thumb.jpg',
+      score: 0,
     });
   }
 

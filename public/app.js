@@ -355,7 +355,13 @@ function renderVariant(job, variant) {
         <img src="/media/${job.id}/${esc(variant.file)}?v=${encodeURIComponent(
           job.updatedAt || '',
         )}" alt="Thumbnail ${esc(variant.label)}" loading="lazy" />
-        <span class="variant-score mono">${variant.score == null ? 'gambar sendiri' : `beda ${variant.score}%`}</span>
+        <span class="variant-score mono">${
+          variant.id === 'source'
+            ? 'asli'
+            : variant.score == null
+              ? 'gambar sendiri'
+              : `beda ${variant.score}%`
+        }</span>
         <span class="variant-check">${icon('check')}</span>
       </span>
       <span class="variant-meta">

@@ -2,7 +2,7 @@
 
 Status: `done`
 
-Aplikasi lokal untuk mengunggah ulang video YouTube ke channel sendiri. Tempel satu link, aplikasi mengunduh videonya, membuat empat thumbnail yang sengaja dibedakan dari gambar sumber, lalu mengunggah video beserta thumbnail pilihan ke YouTube.
+Aplikasi lokal untuk mengunggah ulang video YouTube ke channel sendiri. Tempel satu link, aplikasi mengunduh videonya, menyimpan thumbnail asli dari link sebagai pilihan default, membuat empat varian pembanding, lalu mengunggah video beserta thumbnail pilihan ke YouTube.
 
 UI memakai gaya OpenRouter: latar gelap kehijauan, aksen lime, tipografi Plus Jakarta Sans, dan panel berbatas tipis. Tersedia tema terang.
 
@@ -45,16 +45,17 @@ Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.g
 4. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
 5. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
 
-Variasi thumbnail yang dibuat otomatis:
+Thumbnail yang tersedia:
 
-| Varian | Karakter |
+| Pilihan | Karakter |
 | --- | --- |
+| Asli | Thumbnail asli dari link, dipilih default |
 | Impact | Frame dekat, Anton, warna kuning/putih/cyan |
 | Frame | Frame video lain, Anton, judul di bawah |
 | Duotone | Hitam putih kontras, Anton, judul tebal |
 | Bersih | Frame penuh, Anton, tipografi lebih ringan |
 
-Teks memakai font Anton dengan outer stroke putih, outline hitam, dan gradient. Warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Thumbnail sumber hanya dipakai sebagai acuan skor "beda", bukan sebagai gambar dasar. Semua varian diambil dari frame video supaya tidak jadi salinan. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
+Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama dengan thumbnail sumber dan berisiko dianggap duplikat. Empat varian lain diambil dari frame video dan diberi skor beda. Teks varian memakai font Anton dengan outer stroke putih, outline hitam, dan gradient; warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
 Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
@@ -62,7 +63,7 @@ Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.0
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
 - `data/jobs.json` — indeks seluruh job.
-- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail.
+- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail. Pilihan **Asli** memakai `source-thumb.jpg` langsung.
 - `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
 - `assets/fonts/Anton-Regular.ttf` — font thumbnail; lisensi OFL ada di folder yang sama.
 
