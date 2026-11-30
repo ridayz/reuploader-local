@@ -49,12 +49,12 @@ Variasi thumbnail yang dibuat otomatis:
 
 | Varian | Karakter |
 | --- | --- |
-| Impact | Frame dekat, Impact, warna kuning/putih/cyan |
-| Frame | Frame video lain, Impact, judul di bawah |
-| Duotone | Hitam putih kontras, Impact, judul tebal |
-| Bersih | Frame penuh, Impact, tipografi lebih ringan |
+| Impact | Frame dekat, Anton, warna kuning/putih/cyan |
+| Frame | Frame video lain, Anton, judul di bawah |
+| Duotone | Hitam putih kontras, Anton, judul tebal |
+| Bersih | Frame penuh, Anton, tipografi lebih ringan |
 
-Teks memakai font Impact dengan outline hitam. Warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Thumbnail sumber hanya dipakai sebagai acuan skor "beda", bukan sebagai gambar dasar. Semua varian diambil dari frame video supaya tidak jadi salinan. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
+Teks memakai font Anton dengan outer stroke putih, outline hitam, dan gradient. Warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Thumbnail sumber hanya dipakai sebagai acuan skor "beda", bukan sebagai gambar dasar. Semua varian diambil dari frame video supaya tidak jadi salinan. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
 Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
@@ -64,6 +64,7 @@ Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.0
 - `data/jobs.json` — indeks seluruh job.
 - `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail.
 - `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
+- `assets/fonts/Anton-Regular.ttf` — font thumbnail; lisensi OFL ada di folder yang sama.
 
 Halaman **Pengaturan → Alat & penyimpanan** bisa memasang ulang yt-dlp dan menghapus file video dari job yang sudah selesai. Video dari job yang belum selesai sengaja disimpan agar tetap bisa diunggah.
 

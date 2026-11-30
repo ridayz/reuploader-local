@@ -1,31 +1,44 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 
 const W = 1280;
 const H = 720;
 const LIME = '#c8ff00';
 const INK = '#05090a';
+
+const FONT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'fonts');
+const ANTON_PATH = path.join(FONT_DIR, 'Anton-Regular.ttf');
+if (fs.existsSync(ANTON_PATH)) GlobalFonts.registerFromPath(ANTON_PATH, 'Anton');
+
 const families = new Set(GlobalFonts.families.map((f) => f.family));
 
 function pick(candidates) {
   return candidates.find((name) => families.has(name)) || 'sans-serif';
 }
 
-const IMPACT = pick(['Impact', 'Haettenschweiler', 'Franklin Gothic Heavy', 'Arial Black', 'Arial', 'sans-serif']);
+const IMPACT = pick(['Anton', 'Impact', 'Haettenschweiler', 'Franklin Gothic Heavy', 'Arial Black', 'Arial', 'sans-serif']);
 const HEADLINE = IMPACT;
 const UI = pick(['Segoe UI', 'Arial', 'sans-serif']);
 
 const YELLOW = '#ffd400';
 const CYAN = '#35d6ff';
 const TEXT_COLORS = [
-  { fill: YELLOW, hit: CYAN },
-  { fill: '#ffffff', hit: YELLOW },
-  { fill: CYAN, hit: YELLOW },
+  { fill: YELLOW, light: '#fff27a', hit: CYAN },
+  { fill: '#ffffff', light: '#ffffff', hit: YELLOW },
+  { fill: CYAN, light: '#b8f4ff', hit: YELLOW },
 ];
 
 function colorForLine(index) {
   return TEXT_COLORS[Math.min(index, TEXT_COLORS.length - 1)];
+}
+
+function lineFill(ctx, y, block, palette) {
+  const gradient = ctx.createLinearGradient(0, y - block.size * 0.95, 0, y);
+  gradient.addColorStop(0, palette.light);
+  gradient.addColorStop(1, palette.fill);
+  return gradient;
 }
 
 export const VARIANT_META = [
@@ -184,13 +197,32 @@ function layout(ctx, text, { maxWidth, maxLines, maxSize, minSize, family, weigh
   };
 }
 
-function richLine(ctx, line, x, y, keyword, baseFill, align = 'left', hitFill = LIME) {
+function richLine(ctx, line, x, y, keyword, baseFill, align = 'left', hitFill = LIME, outer = false) {
   const tokens = line.split(/(\s+)/);
   const total = ctx.measureText(line).width;
   let cursor = align === 'center' ? x - total / 2 : x;
 
   ctx.lineJoin = 'round';
   ctx.miterLimit = 2;
+
+  if (outer) {
+    const blackWidth = ctx.lineWidth;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = Math.max(10, blackWidth * 1.9);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    for (const token of tokens) {
+      if (!token) continue;
+      const width = ctx.measureText(token).width;
+      if (token.trim()) ctx.strokeText(token, cursor, y);
+      cursor += width;
+    }
+    ctx.restore();
+    cursor = align === 'center' ? x - total / 2 : x;
+  }
+
   for (const token of tokens) {
     if (!token) continue;
     const width = ctx.measureText(token).width;
@@ -249,10 +281,10 @@ function drawImpact(ctx, img, { text, seed }) {
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text.toUpperCase(), {
-    maxWidth: 840,
+    maxWidth: 1120,
     maxLines: 3,
-    maxSize: 104,
-    minSize: 58,
+    maxSize: 168,
+    minSize: 64,
     family: IMPACT,
     weight: '400',
   });
@@ -272,7 +304,8 @@ function drawImpact(ctx, img, { text, seed }) {
   let lineIndex = 0;
   for (const line of block.lines) {
     const palette = colorForLine(lineIndex);
-    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
+    const fill = lineFill(ctx, y, block, palette);
+    richLine(ctx, line, 64, y, keyword, fill, 'left', palette.hit, true);
     y += block.lineHeight;
     lineIndex++;
   }
@@ -292,11 +325,11 @@ function drawFrame(ctx, img, { text }) {
   vignette(ctx);
 
   const keyword = pickKeyword(text);
-  const block = layout(ctx, text, {
-    maxWidth: 980,
+  const block = layout(ctx, text.toUpperCase(), {
+    maxWidth: 1120,
     maxLines: 2,
-    maxSize: 92,
-    minSize: 54,
+    maxSize: 148,
+    minSize: 56,
     family: HEADLINE,
     weight: '800',
   });
@@ -315,7 +348,8 @@ function drawFrame(ctx, img, { text }) {
   let lineIndex = 0;
   for (const line of block.lines) {
     const palette = colorForLine(lineIndex);
-    richLine(ctx, line, W / 2, y, keyword, palette.fill, 'center', palette.hit);
+    const fill = lineFill(ctx, y, block, palette);
+    richLine(ctx, line, W / 2, y, keyword, fill, 'center', palette.hit, true);
     y += block.lineHeight;
     lineIndex++;
   }
@@ -334,10 +368,10 @@ function drawDuotone(ctx, img, { text }) {
 
   const keyword = pickKeyword(text);
   const block = layout(ctx, text.toUpperCase(), {
-    maxWidth: 820,
+    maxWidth: 1100,
     maxLines: 3,
-    maxSize: 100,
-    minSize: 58,
+    maxSize: 156,
+    minSize: 60,
     family: HEADLINE,
     weight: '900',
   });
@@ -356,7 +390,8 @@ function drawDuotone(ctx, img, { text }) {
   let lineIndex = 0;
   for (const line of block.lines) {
     const palette = colorForLine(lineIndex);
-    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
+    const fill = lineFill(ctx, y, block, palette);
+    richLine(ctx, line, 64, y, keyword, fill, 'left', palette.hit, true);
     y += block.lineHeight;
     lineIndex++;
   }
@@ -383,11 +418,11 @@ function drawClean(ctx, img, { text, seed }) {
   vignette(ctx);
 
   const keyword = pickKeyword(text);
-  const block = layout(ctx, text, {
-    maxWidth: 720,
+  const block = layout(ctx, text.toUpperCase(), {
+    maxWidth: 960,
     maxLines: 2,
-    maxSize: 64,
-    minSize: 40,
+    maxSize: 96,
+    minSize: 44,
     family: HEADLINE,
     weight: '700',
   });
@@ -405,7 +440,8 @@ function drawClean(ctx, img, { text, seed }) {
   let lineIndex = 0;
   for (const line of block.lines) {
     const palette = colorForLine(lineIndex);
-    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
+    const fill = lineFill(ctx, y, block, palette);
+    richLine(ctx, line, 64, y, keyword, fill, 'left', palette.hit, true);
     y += block.lineHeight;
     lineIndex++;
   }
