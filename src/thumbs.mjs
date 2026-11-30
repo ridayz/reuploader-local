@@ -12,9 +12,21 @@ function pick(candidates) {
   return candidates.find((name) => families.has(name)) || 'sans-serif';
 }
 
-const HEADLINE = pick(['Arial Black', 'Arial', 'Segoe UI', 'sans-serif']);
-const IMPACT = pick(['Haettenschweiler', 'Franklin Gothic Heavy', 'Impact', 'Arial Black', 'Arial', 'sans-serif']);
+const IMPACT = pick(['Impact', 'Haettenschweiler', 'Franklin Gothic Heavy', 'Arial Black', 'Arial', 'sans-serif']);
+const HEADLINE = IMPACT;
 const UI = pick(['Segoe UI', 'Arial', 'sans-serif']);
+
+const YELLOW = '#ffd400';
+const CYAN = '#35d6ff';
+const TEXT_COLORS = [
+  { fill: YELLOW, hit: CYAN },
+  { fill: '#ffffff', hit: YELLOW },
+  { fill: CYAN, hit: YELLOW },
+];
+
+function colorForLine(index) {
+  return TEXT_COLORS[Math.min(index, TEXT_COLORS.length - 1)];
+}
 
 export const VARIANT_META = [
   { id: 'impact', label: 'Impact', note: 'Frame dekat, judul tebal, tanpa aksen' },
@@ -172,7 +184,7 @@ function layout(ctx, text, { maxWidth, maxLines, maxSize, minSize, family, weigh
   };
 }
 
-function richLine(ctx, line, x, y, keyword, baseFill, align = 'left') {
+function richLine(ctx, line, x, y, keyword, baseFill, align = 'left', hitFill = LIME) {
   const tokens = line.split(/(\s+)/);
   const total = ctx.measureText(line).width;
   let cursor = align === 'center' ? x - total / 2 : x;
@@ -195,7 +207,7 @@ function richLine(ctx, line, x, y, keyword, baseFill, align = 'left') {
     if (token.trim()) {
       const normalized = token.replace(/[^\p{L}\p{N}-]/gu, '').toLowerCase();
       const isHit = keyword && normalized === keyword.toLowerCase();
-      ctx.fillStyle = isHit ? LIME : baseFill;
+      ctx.fillStyle = isHit ? hitFill : baseFill;
       ctx.fillText(token, cursor, y);
     }
     cursor += width;
@@ -257,9 +269,12 @@ function drawImpact(ctx, img, { text, seed }) {
   const totalHeight = block.lines.length * block.lineHeight;
   const baseline = Math.min(H - 70, 640);
   let y = baseline - totalHeight + block.lineHeight * 0.78;
+  let lineIndex = 0;
   for (const line of block.lines) {
-    richLine(ctx, line, 64, y, keyword, '#ffffff');
+    const palette = colorForLine(lineIndex);
+    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
     y += block.lineHeight;
+    lineIndex++;
   }
   ctx.restore();
 }
@@ -297,9 +312,12 @@ function drawFrame(ctx, img, { text }) {
 
   const totalHeight = block.lines.length * block.lineHeight;
   let y = H - 136 - totalHeight + block.lineHeight * 0.8;
+  let lineIndex = 0;
   for (const line of block.lines) {
-    richLine(ctx, line, W / 2, y, keyword, '#ffffff', 'center');
+    const palette = colorForLine(lineIndex);
+    richLine(ctx, line, W / 2, y, keyword, palette.fill, 'center', palette.hit);
     y += block.lineHeight;
+    lineIndex++;
   }
   ctx.restore();
 
@@ -335,9 +353,12 @@ function drawDuotone(ctx, img, { text }) {
 
   const totalHeight = block.lines.length * block.lineHeight;
   let y = H - 96 - totalHeight + block.lineHeight * 0.8;
+  let lineIndex = 0;
   for (const line of block.lines) {
-    richLine(ctx, line, 64, y, keyword, '#ffffff');
+    const palette = colorForLine(lineIndex);
+    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
     y += block.lineHeight;
+    lineIndex++;
   }
   ctx.restore();
 
@@ -381,9 +402,12 @@ function drawClean(ctx, img, { text, seed }) {
 
   const totalHeight = block.lines.length * block.lineHeight;
   let y = H - 96 - totalHeight + block.lineHeight * 0.8;
+  let lineIndex = 0;
   for (const line of block.lines) {
-    richLine(ctx, line, 64, y, keyword, '#ffffff');
+    const palette = colorForLine(lineIndex);
+    richLine(ctx, line, 64, y, keyword, palette.fill, 'left', palette.hit);
     y += block.lineHeight;
+    lineIndex++;
   }
   ctx.restore();
 

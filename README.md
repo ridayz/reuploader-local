@@ -49,12 +49,12 @@ Variasi thumbnail yang dibuat otomatis:
 
 | Varian | Karakter |
 | --- | --- |
-| Impact | Frame dekat, judul condensed tebal, tanpa aksi |
-| Frame | Frame video lain, judul di bawah |
-| Duotone | Hitam putih kontras, judul tebal |
-| Bersih | Frame penuh, tipografi lebih ringan |
+| Impact | Frame dekat, Impact, warna kuning/putih/cyan |
+| Frame | Frame video lain, Impact, judul di bawah |
+| Duotone | Hitam putih kontras, Impact, judul tebal |
+| Bersih | Frame penuh, Impact, tipografi lebih ringan |
 
-Thumbnail sumber hanya dipakai sebagai acuan skor "beda", bukan sebagai gambar dasar. Semua varian diambil dari frame video supaya tidak jadi salinan. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
+Teks memakai font Impact dengan outline hitam. Warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Thumbnail sumber hanya dipakai sebagai acuan skor "beda", bukan sebagai gambar dasar. Semua varian diambil dari frame video supaya tidak jadi salinan. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
 Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
