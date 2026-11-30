@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="dark light">
     <title>Generator Teks Thumbnail · ReUploader</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Tailwind CSS -->
@@ -15,41 +15,839 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Terapkan tema tersimpan sebelum halaman digambar (UI saja) -->
+    <script>
+        try {
+            if (localStorage.getItem('thumbtext-theme') === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        } catch (err) { /* localStorage bisa diblokir */ }
+    </script>
+
     <style>
         :root {
             --thumb-font: 'Luckiest Guy', cursive;
             --skew-angle: -5deg;
             --scale-factor: 1;
+            --radius-card: 16px;
+            --t-fast: 0.16s;
+        }
+
+        /* ---------- Theme tokens ---------- */
+        html[data-theme="light"] {
+            --canvas: #F0F4F8;
+            --surface: #FFFFFF;
+            --surface-2: #F8FAFC;
+            --surface-3: #EEF2F7;
+            --header-bg: rgba(255, 255, 255, 0.88);
+            --line: rgba(255, 255, 255, 0.9);
+            --line-soft: #E2E8F0;
+            --line-strong: #CBD5E1;
+            --text: #0F172A;
+            --text-2: #64748B;
+            --text-3: #94A3B8;
+            --accent: #033170;
+            --accent-hover: #022454;
+            --accent-soft: rgba(3, 49, 112, 0.08);
+            --accent-ring: rgba(3, 49, 112, 0.18);
+            --accent-contrast: #FFFFFF;
+            --primary-bg: #033170;
+            --primary-bg-hover: #022454;
+            --primary-fg: #FFFFFF;
+            --primary-shadow: 0 6px 16px -6px rgba(3, 49, 112, 0.5);
+            --field-bg: #F8FAFC;
+            --field-border: #CBD5E1;
+            --card-border: 1px solid rgba(255, 255, 255, 0.9);
+            --card-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04), inset 0 1px 0 0 #FFFFFF;
+            --checker-a: #E2E8F0;
+            --checker-b: #CBD5E1;
+            --font-stage-bg: #F1F5F9;
+            --stage-shadow: 0 16px 30px -12px rgba(15, 23, 42, 0.22);
+            --code-bg: #F8FAFC;
+            --code-fg: #334155;
+            --toast-bg: #FFFFFF;
+            --toast-border: #E2E8F0;
+            --toast-fg: #0F172A;
+            --scroll-track: #E2E8F0;
+            --scroll-thumb: #CBD5E1;
+            --live: #16A34A;
+        }
+
+        html[data-theme="dark"],
+        html:not([data-theme]) {
+            --canvas: #09090B;
+            --surface: #111214;
+            --surface-2: #141518;
+            --surface-3: #1C1E22;
+            --header-bg: rgba(9, 9, 11, 0.88);
+            --line: #1F2125;
+            --line-soft: #1F2125;
+            --line-strong: #27272A;
+            --text: #FAFAFA;
+            --text-2: #A1A1AA;
+            --text-3: #71717A;
+            --accent: #B4F000;
+            --accent-hover: #C6FF1A;
+            --accent-soft: rgba(180, 240, 0, 0.09);
+            --accent-ring: rgba(180, 240, 0, 0.35);
+            --accent-contrast: #09090B;
+            --primary-bg: #FAFAFA;
+            --primary-bg-hover: #E4E4E7;
+            --primary-fg: #09090B;
+            --primary-shadow: 0 8px 20px -10px rgba(255, 255, 255, 0.35);
+            --field-bg: #09090B;
+            --field-border: #27272A;
+            --card-border: 1px solid #1F2125;
+            --card-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+            --checker-a: #141518;
+            --checker-b: #1C1E22;
+            --font-stage-bg: #141518;
+            --stage-shadow: 0 18px 34px -12px rgba(0, 0, 0, 0.9);
+            --code-bg: #09090B;
+            --code-fg: #A1A1AA;
+            --toast-bg: #111214;
+            --toast-border: #1F2125;
+            --toast-fg: #FAFAFA;
+            --scroll-track: #09090B;
+            --scroll-thumb: #27272A;
+            --live: #22C55E;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0b0f19;
-            color: #f8fafc;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--canvas);
+            color: var(--text);
+            transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
         }
 
-        /* Background Preview Modes */
-        .bg-ocean-action {
-            background:
-                radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.25) 0%, rgba(2, 6, 23, 0.85) 85%),
-                repeating-radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.15) 0, rgba(56, 189, 248, 0.15) 20px, transparent 20px, transparent 40px),
-                linear-gradient(135deg, #0369a1 0%, #0284c7 35%, #0c4a6e 100%);
+        ::selection {
+            background: var(--accent-ring);
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* ---------- Header ---------- */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(14px);
+        }
+
+        .app-header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            flex: none;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #FACC15, #F59E0B 55%, #22D3EE);
+            box-shadow: var(--card-shadow);
+            color: #0F172A;
+        }
+
+        .brand-title {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text);
+        }
+
+        .brand-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            padding: 2px 8px;
+            border-radius: 999px;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-ring);
+        }
+
+        .brand-sub {
+            margin: 1px 0 0;
+            font-size: 11.5px;
+            color: var(--text-2);
+            white-space: nowrap;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid var(--line-strong);
+            background: var(--surface);
+            color: var(--text-2);
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1;
+            cursor: pointer;
+            transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        .btn:hover {
+            background: var(--surface-2);
+            color: var(--text);
+            border-color: var(--accent-ring);
+        }
+
+        .btn-primary {
+            background: var(--primary-bg);
+            color: var(--primary-fg);
+            border-color: transparent;
+            box-shadow: var(--primary-shadow);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-bg-hover);
+            color: var(--primary-fg);
+            border-color: transparent;
+        }
+
+        .btn-sm {
+            height: 30px;
+            padding: 0 11px;
+            font-size: 11.5px;
+            border-radius: 10px;
+        }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 36px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--line-strong);
+            background: var(--surface);
+            color: var(--text-2);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        .theme-toggle:hover {
+            color: var(--text);
+            border-color: var(--accent-ring);
+        }
+
+        html[data-theme="light"] .theme-toggle {
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+            color: var(--accent);
+        }
+
+        html[data-theme="light"] .theme-toggle:hover {
+            background: rgba(3, 49, 112, 0.14);
+            color: var(--accent-hover);
+        }
+
+        html[data-theme="dark"] .theme-toggle {
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+            color: var(--accent);
+        }
+
+        html[data-theme="dark"] .theme-toggle:hover {
+            background: rgba(180, 240, 0, 0.15);
+            color: var(--accent-hover);
+        }
+
+        .toggle-icon {
+            width: 15px;
+            height: 15px;
+            flex: none;
+        }
+
+        html[data-theme="light"] .toggle-sun {
+            display: none;
+        }
+
+        html[data-theme="dark"] .toggle-moon {
+            display: none;
+        }
+
+        /* ---------- Layout ---------- */
+        .app-main {
+            flex: 1;
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 20px;
+        }
+
+        .col-left,
+        .col-right {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        @media (min-width: 1024px) {
+            .app-main {
+                grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+                align-items: start;
+            }
+        }
+
+        /* ---------- Cards ---------- */
+        .card {
+            background: var(--surface);
+            border: var(--card-border);
+            border-radius: var(--radius-card);
+            box-shadow: var(--card-shadow);
+            transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        .preview-card {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .card-body {
+            padding: 18px;
+        }
+
+        .card-title {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .card-title svg {
+            color: var(--accent);
+        }
+
+        .card-title.small {
+            font-size: 11px;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: var(--text-2);
+        }
+
+        .mini-badge {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 999px;
+            color: var(--text-3);
+            background: var(--surface-3);
+            border: 1px solid var(--line-soft);
+        }
+
+        .stage-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 16px;
+            border-top: 1px solid var(--line-soft);
+            background: var(--surface);
+            color: var(--text-3);
+            font-size: 11.5px;
+        }
+
+        /* ---------- Preview stage modes ---------- */
+        #previewStage {
             position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 26px;
+            overflow: hidden;
+            min-height: 340px;
         }
 
         .bg-transparent-grid {
-            background-color: #1e293b;
+            background-color: var(--checker-a);
             background-image:
-                linear-gradient(45deg, #0f172a 25%, transparent 25%),
-                linear-gradient(-45deg, #0f172a 25%, transparent 25%),
-                linear-gradient(45deg, transparent 75%, #0f172a 75%),
-                linear-gradient(-45deg, transparent 75%, #0f172a 75%);
-            background-size: 24px 24px;
-            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+                linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+            background-size: 20px 20px, 20px 20px, 20px 20px, 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
         }
 
-        .bg-dark-studio {
-            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+        html[data-theme="light"] .bg-ocean-action {
+            background:
+                radial-gradient(circle at 50% 40%, rgba(3, 49, 112, 0.14) 0%, rgba(240, 244, 248, 0.9) 82%),
+                linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 45%, #93C5FD 100%);
+        }
+
+        html[data-theme="dark"] .bg-ocean-action {
+            background:
+                radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.25) 0%, rgba(2, 6, 23, 0.88) 85%),
+                repeating-radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.15) 0, rgba(56, 189, 248, 0.15) 20px, transparent 20px, transparent 40px),
+                linear-gradient(135deg, #0369A1 0%, #0284C7 35%, #0C4A6E 100%);
+        }
+
+        html[data-theme="light"] .bg-dark-studio {
+            background: radial-gradient(circle at center, #FFFFFF 0%, #E2E8F0 100%);
+        }
+
+        html[data-theme="dark"] .bg-dark-studio {
+            background: radial-gradient(circle at center, #1E293B 0%, #090D16 100%);
+        }
+
+        /* ---------- Segmented control (preview background) ---------- */
+        .segmented {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-soft);
+        }
+
+        button.bg-btn {
+            height: 27px;
+            padding: 0 11px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-2);
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        button.bg-btn:hover {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        button.bg-btn.active {
+            background: var(--accent);
+            border-color: transparent;
+            color: var(--accent-contrast);
+            box-shadow: none;
+        }
+
+        html[data-theme="dark"] button.bg-btn.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+            color: var(--accent);
+        }
+
+        html[data-theme="light"] button.bg-btn:not(.active) {
+            background: #FFFFFF;
+            border-color: #E2E8F0;
+            color: #475569;
+        }
+
+        html[data-theme="light"] button.bg-btn:not(.active):hover {
+            background: #F8FAFC;
+            border-color: var(--line-strong);
+            color: var(--text);
+        }
+
+        html[data-theme="light"] button.bg-btn.active:hover {
+            background: #022454;
+            border-color: transparent;
+            color: #FFFFFF;
+        }
+
+        /* ---------- Inputs & inspector ---------- */
+        .inspector {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .inspector-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .field-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-2);
+        }
+
+        .field-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            flex: none;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+        }
+
+        .dot-yellow {
+            background: linear-gradient(180deg, #FDE047, #F97316);
+        }
+
+        .dot-white {
+            background: #FFFFFF;
+            border-color: var(--line-strong);
+        }
+
+        .dot-cyan {
+            background: linear-gradient(180deg, #67E8F9, #2563EB);
+        }
+
+        .field-hint {
+            font-size: 10.5px;
+            color: var(--text-3);
+        }
+
+        .field {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: var(--field-bg);
+            border: 1px solid var(--field-border);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            outline: none;
+            transition: border-color var(--t-fast) ease, box-shadow var(--t-fast) ease, background-color var(--t-fast) ease;
+        }
+
+        .field::placeholder {
+            color: var(--text-3);
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .field:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-ring);
+        }
+
+        .field-select {
+            text-transform: none;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0;
+            padding-right: 34px;
+            cursor: pointer;
+        }
+
+        .field-select option {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .checkline {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding-top: 2px;
+            font-size: 11.5px;
+            color: var(--text-2);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkline input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            flex: none;
+            margin: 0;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .checkline code {
+            color: var(--accent);
+            font-size: 11px;
+        }
+
+        .divider {
+            height: 0;
+            margin: 0;
+            border: 0;
+            border-top: 1px solid var(--line-soft);
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: var(--text-3);
+        }
+
+        .slider-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 11.5px;
+            color: var(--text-2);
+        }
+
+        .slider-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .slider-box input[type="range"] {
+            width: 100%;
+            margin: 0;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .preset-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button.preset-btn {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line-soft);
+            background: var(--surface-2);
+            color: var(--text-2);
+            font-size: 11.5px;
+            font-weight: 500;
+            line-height: 1;
+            cursor: pointer;
+            transition: background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease;
+        }
+
+        button.preset-btn:hover {
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+            color: var(--accent);
+        }
+
+        /* ---------- Code panel ---------- */
+        .code-body {
+            padding: 16px;
+            background: var(--code-bg);
+            overflow-x: auto;
+            max-height: 256px;
+            border-radius: 0 0 var(--radius-card) var(--radius-card);
+        }
+
+        .code-pre {
+            margin: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11.5px;
+            line-height: 1.65;
+            color: var(--code-fg);
+            white-space: pre;
+        }
+
+        /* ---------- Tiny bits ---------- */
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--live);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+            animation: live-pulse 1.8s ease-in-out infinite;
+        }
+
+        @keyframes live-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+
+        .preview-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: var(--text-2);
+        }
+
+        .hide-sm {
+            display: inline;
+        }
+
+        /* ---------- Font comparison cards (JS-generated markup) ---------- */
+        #fontComparisonGrid > button {
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--line-soft) !important;
+            background: var(--surface-2) !important;
+            box-shadow: none !important;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+        }
+
+        #fontComparisonGrid > button:hover {
+            border-color: var(--line-strong) !important;
+        }
+
+        #fontComparisonGrid > button.border-amber-400 {
+            background: var(--accent-soft) !important;
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px var(--accent-ring) !important;
+        }
+
+        #fontComparisonGrid > button > div:first-child > span:first-child {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        #fontComparisonGrid > button > div:first-child > span:first-child.text-amber-300 {
+            color: var(--accent);
+        }
+
+        #fontComparisonGrid > button > div:first-child > span:last-child {
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--line-soft);
+            background: var(--surface-3);
+            color: var(--text-3);
+            font-size: 9.5px;
+            font-weight: 600;
+        }
+
+        #fontComparisonGrid > button > div:first-child > span:last-child.bg-amber-400\/20 {
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+            color: var(--accent);
+        }
+
+        #fontComparisonGrid > button > div:last-child {
+            height: 96px;
+            border-radius: 10px;
+            background: var(--font-stage-bg) !important;
+            background-image: none !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            overflow: hidden;
+        }
+
+        /* ---------- Toast ---------- */
+        #toast > div {
+            background: var(--toast-bg);
+            border: 1px solid var(--toast-border);
+            color: var(--toast-fg);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+        }
+
+        #toast svg {
+            color: var(--live);
         }
 
         /* ==========================================================================
@@ -61,7 +859,7 @@
             max-width: 820px;
             height: auto;
             overflow: visible;
-            filter: drop-shadow(0px 14px 20px rgba(0, 0, 0, 0.78));
+            filter: drop-shadow(var(--stage-shadow));
             user-select: none;
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
@@ -88,84 +886,135 @@
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #0f172a;
+            background: var(--scroll-track);
         }
         ::-webkit-scrollbar-thumb {
-            background: #334155;
+            background: var(--scroll-thumb);
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
+            background: var(--text-3);
+        }
+
+        @media (max-width: 720px) {
+            .app-header-inner {
+                padding: 0 14px;
+                gap: 8px;
+            }
+            .app-main {
+                padding: 16px 14px;
+                gap: 14px;
+            }
+            .brand-sub,
+            .hide-sm {
+                display: none !important;
+            }
+            .header-actions {
+                gap: 6px;
+            }
+            .btn,
+            .theme-toggle {
+                padding: 0 10px;
+            }
+            .theme-toggle span {
+                display: none;
+            }
+            .card-head {
+                padding: 10px 12px;
+            }
+            .inspector {
+                padding: 16px;
+            }
+            #previewStage {
+                padding: 16px;
+            }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
     <!-- Top Navbar -->
-    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-3 group" title="Kembali ke ReUploader">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 via-amber-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
-                    <i data-lucide="sparkles" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+    <header class="app-header">
+        <div class="app-header-inner">
+            <a href="/" class="brand" title="Kembali ke ReUploader">
+                <div class="brand-mark">
+                    <i data-lucide="sparkles" class="w-5 h-5 stroke-[2.5]"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
-                        ThumbText <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">PRO STYLE</span>
+                    <h1 class="brand-title">
+                        ThumbText <span class="brand-badge">PRO STYLE</span>
                     </h1>
-                    <p class="text-xs text-slate-400 hidden sm:block">Auto-Style Kuning • Putih • Cyan + Sticker 3D Shadow</p>
+                    <p class="brand-sub">Auto-Style Kuning • Putih • Cyan + Sticker 3D Shadow</p>
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <a href="/" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+            <div class="header-actions">
+                <a href="/" class="btn btn-ghost" title="Kembali ke ReUploader">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">ReUploader</span>
+                    <span class="hide-sm">ReUploader</span>
                 </a>
-                <button id="btnReset" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                <button id="btnReset" type="button" class="btn btn-ghost" title="Reset pengaturan">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Reset Default</span>
+                    <span class="hide-sm">Reset</span>
                 </button>
-                <button id="btnDownloadPng" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 shadow-lg shadow-amber-500/25 transition flex items-center gap-2 cursor-pointer">
+                <button id="btnDownloadPng" type="button" class="btn btn-primary">
                     <i data-lucide="download" class="w-4 h-4 stroke-[2.5]"></i>
-                    <span>Download PNG</span>
+                    <span>Export PNG</span>
+                </button>
+                <button id="themeToggle" type="button" class="theme-toggle" aria-label="Ganti mode terang atau gelap" aria-pressed="false">
+                    <svg class="toggle-icon toggle-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                    <svg class="toggle-icon toggle-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <span id="themeToggleLabel">Light</span>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <main class="app-main">
 
-        <!-- Left Column: Live Canvas Preview & Analysis -->
-        <div class="lg:col-span-7 flex flex-col gap-5">
+        <!-- Left Column: Live Canvas Preview & Font Comparison -->
+        <div class="col-left">
 
             <!-- Live Preview Box -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-2xl flex flex-col">
+            <section class="card preview-card">
                 <!-- Preview Toolbar -->
-                <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Live Real-Time Preview</span>
+                <div class="card-head">
+                    <div class="preview-title">
+                        <span class="live-dot"></span>
+                        <span>Live Real-Time Preview</span>
                     </div>
 
                     <!-- Background Switcher -->
-                    <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        <button data-bg="bg-ocean-action" class="bg-btn active px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
-                            Laut / Action
+                    <div class="segmented" role="group" aria-label="Latar preview">
+                        <button type="button" data-bg="bg-ocean-action" class="bg-btn">
+                            Laut
                         </button>
-                        <button data-bg="bg-transparent-grid" class="bg-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
+                        <button type="button" data-bg="bg-transparent-grid" class="bg-btn active">
                             Transparan
                         </button>
-                        <button data-bg="bg-dark-studio" class="bg-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">
-                            Dark Mode
+                        <button type="button" data-bg="bg-dark-studio" class="bg-btn">
+                            Studio
                         </button>
                     </div>
                 </div>
 
                 <!-- Stage Area -->
-                <div id="previewStage" class="bg-ocean-action relative min-h-[320px] sm:min-h-[380px] flex items-center justify-center p-6 overflow-hidden">
+                <div id="previewStage" class="bg-transparent-grid relative flex items-center justify-center overflow-hidden">
                     <!-- Decorative subtle water splash rings for Ocean mode -->
-                    <div id="oceanDecor" class="pointer-events-none absolute inset-0 overflow-hidden opacity-40">
+                    <div id="oceanDecor" style="display: none" class="pointer-events-none absolute inset-0 overflow-hidden opacity-40">
                         <div class="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl"></div>
                         <div class="absolute -top-16 -right-16 w-72 h-72 rounded-full bg-yellow-400/15 blur-3xl"></div>
                     </div>
@@ -207,165 +1056,168 @@
                 </div>
 
                 <!-- Quick Tip Footer -->
-                <div class="px-4 py-2.5 bg-slate-950/80 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                    <span>Ketik langsung di panel kanan — warna Kuning, Putih & Cyan otomatis menyala.</span>
-                    <span class="text-slate-500 hidden sm:inline">Multi-Layer Vector SVG</span>
+                <div class="stage-foot">
+                    <span>Ketik langsung di panel kanan — warna Kuning, Putih &amp; Cyan otomatis menyala.</span>
+                    <span class="hide-sm">Multi-Layer Vector SVG</span>
                 </div>
-            </div>
+            </section>
 
             <!-- Live Font Comparison Cards (Contoh Langsung 4 Jenis Font) -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
-                        <i data-lucide="eye" class="w-4 h-4 text-amber-400"></i>
-                        Contoh Langsung 4 Gaya Font (Klik untuk Pilih)
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        Contoh Langsung 4 Gaya Font <span class="hide-sm">(Klik untuk Pilih)</span>
                     </h2>
-                    <span class="text-[11px] text-slate-400">Live Preview</span>
+                    <span class="mini-badge">Live Preview</span>
                 </div>
-                <div id="fontComparisonGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- Di-render otomatis lewat JS -->
+                <div class="card-body">
+                    <div id="fontComparisonGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Di-render otomatis lewat JS -->
+                    </div>
                 </div>
-            </div>
+            </section>
 
             <!-- CSS & SVG Code Generator Box -->
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="code-2" class="w-4 h-4 text-amber-400"></i>
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Siap Pakai: SVG & CSS Code</span>
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title small">
+                        <i data-lucide="code-2" class="w-4 h-4"></i>
+                        Siap Pakai: SVG &amp; CSS Code
                     </div>
-                    <button id="btnCopyCode" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+                    <button id="btnCopyCode" type="button" class="btn btn-ghost btn-sm">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span id="copyBtnText">Copy CSS & SVG</span>
+                        <span id="copyBtnText">Copy CSS &amp; SVG</span>
                     </button>
                 </div>
-                <div class="p-4 bg-slate-950 overflow-x-auto max-h-64">
-                    <pre id="generatedCodeBox" class="text-xs font-mono text-slate-300 leading-relaxed"></pre>
+                <div class="code-body">
+                    <pre id="generatedCodeBox" class="code-pre"></pre>
                 </div>
-            </div>
+            </section>
         </div>
 
-        <!-- Right Column: Live Controls -->
-        <div class="lg:col-span-5 flex flex-col gap-5">
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl flex flex-col gap-5">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h2 class="text-base font-bold text-white flex items-center gap-2">
-                        <i data-lucide="type" class="w-4 h-4 text-yellow-400"></i>
-                        Ketik Teks Thumbnail (Auto-Style)
-                    </h2>
-                </div>
+        <!-- Right Column: Inspector -->
+        <div class="col-right">
+            <section class="card">
+                <div class="inspector">
+                    <div class="inspector-head">
+                        <h2 class="card-title">
+                            <i data-lucide="type" class="w-4 h-4"></i>
+                            Ketik Teks Thumbnail
+                        </h2>
+                        <span class="mini-badge">Auto-Style</span>
+                    </div>
 
-                <!-- Input Baris 1 -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="inputLine1" class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-yellow-300 to-orange-500"></span>
-                            Baris 1 (Atas — Kuning Emas)
+                    <!-- Input Baris 1 -->
+                    <div class="field-group">
+                        <div class="field-top">
+                            <label for="inputLine1" class="field-label">
+                                <span class="field-dot dot-yellow"></span>
+                                Baris 1 · Kuning Emas
+                            </label>
+                            <span class="field-hint">Utama / Hook</span>
+                        </div>
+                        <input type="text" id="inputLine1" value="ROBBY MANCING" placeholder="Ketik baris atas..." class="field">
+                    </div>
+
+                    <!-- Input Baris 2 -->
+                    <div class="field-group">
+                        <div class="field-top">
+                            <label for="inputLine2" class="field-label">
+                                <span class="field-dot dot-white"></span>
+                                Baris 2 · Putih
+                            </label>
+                            <span class="field-hint">Sub-judul / Penghubung</span>
+                        </div>
+                        <input type="text" id="inputLine2" value="DI LAUT BARENG" placeholder="Ketik baris tengah..." class="field">
+                    </div>
+
+                    <!-- Input Baris 3 -->
+                    <div class="field-group">
+                        <div class="field-top">
+                            <label for="inputLine3" class="field-label">
+                                <span class="field-dot dot-cyan"></span>
+                                Baris 3 · Biru Cyan
+                            </label>
+                            <span class="field-hint">Nama / Klimaks</span>
+                        </div>
+                        <input type="text" id="inputLine3" value="NINO DAN CELIBOY" placeholder="Ketik baris bawah..." class="field">
+
+                        <!-- Toggle Auto-White Connector -->
+                        <label class="checkline">
+                            <input type="checkbox" id="toggleSmartConnector" checked>
+                            <span>Otomatis ubah kata sambung (<code>DAN, DI, KE, VS, &amp;</code>) di Baris 3 jadi putih kecil</span>
                         </label>
-                        <span class="text-[11px] text-slate-500">Utama / Hook</span>
-                    </div>
-                    <input type="text" id="inputLine1" value="ROBBY MANCING" placeholder="Ketik baris atas..."
-                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white font-bold uppercase tracking-wide outline-none transition">
-                </div>
-
-                <!-- Input Baris 2 -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="inputLine2" class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
-                            Baris 2 (Tengah — Putih)
-                        </label>
-                        <span class="text-[11px] text-slate-500">Sub-judul / Penghubung</span>
-                    </div>
-                    <input type="text" id="inputLine2" value="DI LAUT BARENG" placeholder="Ketik baris tengah..."
-                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-white focus:ring-2 focus:ring-white/20 text-white font-bold uppercase tracking-wide outline-none transition">
-                </div>
-
-                <!-- Input Baris 3 -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="inputLine3" class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-cyan-300 to-blue-600"></span>
-                            Baris 3 (Bawah — Biru Cyan)
-                        </label>
-                        <span class="text-[11px] text-slate-500">Nama / Klimaks</span>
-                    </div>
-                    <input type="text" id="inputLine3" value="NINO DAN CELIBOY" placeholder="Ketik baris bawah..."
-                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-white font-bold uppercase tracking-wide outline-none transition">
-
-                    <!-- Toggle Auto-White Connector -->
-                    <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
-                        <input type="checkbox" id="toggleSmartConnector" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer">
-                        <span class="text-xs text-slate-300">Otomatis ubah kata sambung (<code class="text-cyan-300">DAN, DI, KE, VS, &amp;</code>) di Baris 3 jadi putih kecil</span>
-                    </label>
-                </div>
-
-                <hr class="border-slate-800">
-
-                <!-- Font & Geometry Controls -->
-                <div class="space-y-4">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kustomisasi Font & Kemiringan</h3>
-
-                    <!-- Font Selector -->
-                    <div class="space-y-1.5">
-                        <label for="fontSelect" class="text-xs font-medium text-slate-300">Pilih Gaya Font</label>
-                        <select id="fontSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 outline-none cursor-pointer">
-                            <option value="'Luckiest Guy', cursive" selected>Luckiest Guy (Persis Gambar Referensi)</option>
-                            <option value="'Titan One', cursive">Titan One (Lebih Bulat & Tebal)</option>
-                            <option value="'Lilita One', cursive">Lilita One (Modern Gaming Bold)</option>
-                            <option value="'Bangers', cursive">Bangers (Komik / Action Ekstrem)</option>
-                        </select>
                     </div>
 
-                    <!-- Sliders Grid -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Skew / Slant -->
-                        <div class="space-y-1">
-                            <div class="flex justify-between text-xs">
-                                <span class="text-slate-300">Kemiringan (Skew)</span>
-                                <span id="skewVal" class="font-mono text-amber-400">-5°</span>
-                            </div>
-                            <input type="range" id="skewSlider" min="-15" max="10" value="-5" class="w-full accent-amber-400 cursor-pointer">
+                    <hr class="divider">
+
+                    <!-- Font & Geometry Controls -->
+                    <div class="space-y-4">
+                        <h3 class="section-title">Kustomisasi Font &amp; Kemiringan</h3>
+
+                        <!-- Font Selector -->
+                        <div class="field-group">
+                            <label for="fontSelect" class="field-label">Pilih Gaya Font</label>
+                            <select id="fontSelect" class="field field-select">
+                                <option value="'Luckiest Guy', cursive" selected>Luckiest Guy (Persis Gambar Referensi)</option>
+                                <option value="'Titan One', cursive">Titan One (Lebih Bulat &amp; Tebal)</option>
+                                <option value="'Lilita One', cursive">Lilita One (Modern Gaming Bold)</option>
+                                <option value="'Bangers', cursive">Bangers (Komik / Action Ekstrem)</option>
+                            </select>
                         </div>
 
-                        <!-- Scale -->
-                        <div class="space-y-1">
-                            <div class="flex justify-between text-xs">
-                                <span class="text-slate-300">Ukuran Teks</span>
-                                <span id="scaleVal" class="font-mono text-cyan-400">100%</span>
+                        <!-- Sliders Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Skew / Slant -->
+                            <div class="slider-box">
+                                <div class="slider-row">
+                                    <span>Kemiringan (Skew)</span>
+                                    <span id="skewVal" class="slider-value">-5°</span>
+                                </div>
+                                <input type="range" id="skewSlider" min="-15" max="10" value="-5">
                             </div>
-                            <input type="range" id="scaleSlider" min="65" max="125" value="100" class="w-full accent-cyan-400 cursor-pointer">
+
+                            <!-- Scale -->
+                            <div class="slider-box">
+                                <div class="slider-row">
+                                    <span>Ukuran Teks</span>
+                                    <span id="scaleVal" class="slider-value">100%</span>
+                                </div>
+                                <input type="range" id="scaleSlider" min="65" max="125" value="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preset Examples -->
+                    <hr class="divider">
+
+                    <div class="field-group">
+                        <span class="section-title">Contoh Cepat (Klik untuk coba)</span>
+                        <div class="preset-grid">
+                            <button type="button" class="preset-btn"
+                                data-l1="ROBBY MANCING" data-l2="DI LAUT BARENG" data-l3="NINO DAN CELIBOY">
+                                🎣 Robby Mancing
+                            </button>
+                            <button type="button" class="preset-btn"
+                                data-l1="BY ONE PAKE HERO" data-l2="PALING HARAM DI" data-l3="MOBILE LEGENDS">
+                                🔥 Gaming MLBB
+                            </button>
+                            <button type="button" class="preset-btn"
+                                data-l1="24 JAM BERTAHAN" data-l2="DI PULAU TERPENCIL" data-l3="TANPA MAKANAN">
+                                🏝️ Vlog Challenge
+                            </button>
                         </div>
                     </div>
                 </div>
-
-                <!-- Preset Examples -->
-                <div class="pt-2 border-t border-slate-800">
-                    <span class="text-xs font-semibold text-slate-400 block mb-2">Contoh Cepat (Klik untuk coba):</span>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                            data-l1="ROBBY MANCING" data-l2="DI LAUT BARENG" data-l3="NINO DAN CELIBOY">
-                            🎣 Robby Mancing
-                        </button>
-                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                            data-l1="BY ONE PAKE HERO" data-l2="PALING HARAM DI" data-l3="MOBILE LEGENDS">
-                            🔥 Gaming MLBB
-                        </button>
-                        <button type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                            data-l1="24 JAM BERTAHAN" data-l2="DI PULAU TERPENCIL" data-l3="TANPA MAKANAN">
-                            🏝️ Vlog Challenge
-                        </button>
-                    </div>
-                </div>
-
-            </div>
+            </section>
         </div>
     </main>
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="px-4 py-3 rounded-xl bg-slate-900 border border-emerald-500/40 text-white text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2.5">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <div class="px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             <span id="toastMessage">Berhasil disalin!</span>
         </div>
     </div>
@@ -854,6 +1706,35 @@
 
         // Render awal saat halaman dibuka
         renderThumbnailText();
+    </script>
+
+    <!-- Toggle tema (hanya UI, tidak menyentuh mesin render/export) -->
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const toggle = document.getElementById('themeToggle');
+            const label = document.getElementById('themeToggleLabel');
+            const KEY = 'thumbtext-theme';
+
+            const applyTheme = (theme) => {
+                root.setAttribute('data-theme', theme);
+                root.style.colorScheme = theme;
+                if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+                if (toggle) toggle.setAttribute('aria-pressed', String(theme === 'light'));
+            };
+
+            let saved = null;
+            try { saved = localStorage.getItem(KEY); } catch (err) { /* diabaikan */ }
+            applyTheme(saved === 'light' ? 'light' : 'dark');
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    applyTheme(next);
+                    try { localStorage.setItem(KEY, next); } catch (err) { /* diabaikan */ }
+                });
+            }
+        })();
     </script>
 </body>
 </html>

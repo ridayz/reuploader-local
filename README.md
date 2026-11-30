@@ -72,6 +72,8 @@ Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.htm
 
 Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. PNG hasil generator belum otomatis masuk ke job; pasang lewat panel **Thumbnail → unggah gambar sendiri**, atau integrasikan nanti ke `setCustomThumbnail`.
 
+Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan terakhir disimpan di browser (localStorage), jadi tetap sama saat halaman dibuka lagi.
+
 ## Data & penyimpanan
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
