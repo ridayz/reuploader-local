@@ -65,7 +65,7 @@ Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.htm
 
 - Tiga baris teks (kuning, putih, cyan) dengan pratinjau SVG langsung.
 - Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
-- Slider kemiringan (skew) dan ukuran teks, plus preset contoh cepat.
+- Slider kemiringan (skew), ukuran teks, plus **Geser Kiri/Kanan** dan **Geser Atas/Bawah** untuk menaruh teks di posisi mana pun. Posisi ini ikut terbawa ke hasil export. Preset contoh cepat tetap tersedia.
 - Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
 - Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama).
 - Slider **Redupkan latar (opsional)** mulai dari 0% supaya gambar tetap terang; naikkan hanya kalau teks perlu kontras tambahan.

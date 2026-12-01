@@ -1246,6 +1246,24 @@
                                 </div>
                                 <input type="range" id="scaleSlider" min="65" max="125" value="100">
                             </div>
+
+                            <!-- Geser Horizontal -->
+                            <div class="slider-box">
+                                <div class="slider-row">
+                                    <span>Geser Kiri / Kanan</span>
+                                    <span id="posXVal" class="slider-value">0 px</span>
+                                </div>
+                                <input type="range" id="posXSlider" min="-450" max="450" value="0">
+                            </div>
+
+                            <!-- Geser Vertikal -->
+                            <div class="slider-box">
+                                <div class="slider-row">
+                                    <span>Geser Atas / Bawah</span>
+                                    <span id="posYVal" class="slider-value">0 px</span>
+                                </div>
+                                <input type="range" id="posYSlider" min="-320" max="320" value="0">
+                            </div>
                         </div>
                     </div>
 
@@ -1341,6 +1359,10 @@
         const skewVal = document.getElementById('skewVal');
         const scaleSlider = document.getElementById('scaleSlider');
         const scaleVal = document.getElementById('scaleVal');
+        const posXSlider = document.getElementById('posXSlider');
+        const posXVal = document.getElementById('posXVal');
+        const posYSlider = document.getElementById('posYSlider');
+        const posYVal = document.getElementById('posYVal');
 
         const previewStage = document.getElementById('previewStage');
         const oceanDecor = document.getElementById('oceanDecor');
@@ -1608,7 +1630,10 @@
         function updateSvgTransform() {
             const skew = skewSlider.value;
             const scale = (scaleSlider.value / 100).toFixed(2);
-            svgTransformGroup.setAttribute('transform', `translate(550, 220) rotate(-2) skewX(${skew}) scale(${scale})`);
+            // Offset px mengikuti ruang export 1920×1080, dipetakan ke viewBox SVG 1100×440
+            const dx = (Number(posXSlider.value) * (1100 / 1920)).toFixed(2);
+            const dy = (Number(posYSlider.value) * (440 / 1080)).toFixed(2);
+            svgTransformGroup.setAttribute('transform', `translate(${550 + Number(dx)}, ${220 + Number(dy)}) rotate(-2) skewX(${skew}) scale(${scale})`);
         }
 
         // Fungsi utama render teks real-time ke 3 layer SVG
@@ -1768,6 +1793,17 @@
             updateSvgTransform();
         });
 
+        // Geser posisi teks
+        posXSlider.addEventListener('input', (e) => {
+            posXVal.textContent = `${e.target.value} px`;
+            updateSvgTransform();
+        });
+
+        posYSlider.addEventListener('input', (e) => {
+            posYVal.textContent = `${e.target.value} px`;
+            updateSvgTransform();
+        });
+
         // Background Switcher
         bgButtons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1808,6 +1844,10 @@
             skewVal.textContent = '-5°';
             scaleSlider.value = 100;
             scaleVal.textContent = '100%';
+            posXSlider.value = 0;
+            posXVal.textContent = '0 px';
+            posYSlider.value = 0;
+            posYVal.textContent = '0 px';
             dimSlider.value = 0;
             clearPhoto(true);
             syncPhotoScrim();
@@ -1946,7 +1986,7 @@
                 }
 
                 ctx.save();
-                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.translate(canvas.width / 2 + Number(posXSlider.value), canvas.height / 2 + Number(posYSlider.value));
                 ctx.rotate(rotRad);
                 // Apply horizontal skew transform
                 ctx.transform(1, 0, Math.tan(skewRad), 1, 0, 0);
