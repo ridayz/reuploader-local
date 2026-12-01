@@ -332,6 +332,44 @@ export async function trimVideo(input, output, start, end, { signal } = {}) {
   return output;
 }
 
+// Baca durasi & resolusi file video lokal tanpa ffprobe (ffmpeg-static hanya membawa ffmpeg).
+export async function probeVideo(video) {
+  const ffmpeg = ffmpegPath();
+  const fallback = { duration: 0, width: 0, height: 0 };
+  if (!ffmpeg || !video || !fs.existsSync(video)) return fallback;
+
+  const stderr = await new Promise((resolve) => {
+    const child = spawn(ffmpeg, ['-hide_banner', '-i', video], { windowsHide: true });
+    const chunks = [];
+    const timer = setTimeout(() => {
+      child.kill();
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    }, 30000);
+    child.stdout.on('data', (chunk) => chunks.push(chunk));
+    child.stderr.on('data', (chunk) => chunks.push(chunk));
+    child.on('error', () => {
+      clearTimeout(timer);
+      resolve('');
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+  });
+
+  const durationMatch = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  const sizeMatch = stderr.match(/Video:[\s\S]*?(\d{2,5})x(\d{2,5})/);
+  const duration = durationMatch
+    ? Number(durationMatch[1]) * 3600 + Number(durationMatch[2]) * 60 + Number(durationMatch[3])
+    : 0;
+
+  return {
+    duration: Number.isFinite(duration) ? duration : 0,
+    width: sizeMatch ? Number(sizeMatch[1]) : 0,
+    height: sizeMatch ? Number(sizeMatch[2]) : 0,
+  };
+}
+
 export async function extractFrames(video, dir, duration) {
   const ffmpeg = ffmpegPath();
   if (!ffmpeg || !video) return [];

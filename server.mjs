@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {
   HOST,
+  JOBS_DIR,
   ORIGIN,
   PORT,
   PUBLIC_DIR,
@@ -11,10 +12,12 @@ import {
   saveConfig,
 } from './src/config.mjs';
 import {
+  addCapturedFrame,
   cancelJob,
   cleanupVideos,
   createJob,
   getJob,
+  importLocalVideo,
   listJobs,
   regenerateThumbnails,
   removeJob,
@@ -91,6 +94,36 @@ function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
   return origin === ORIGIN || origin === `http://localhost:${PORT}`;
+}
+
+// Terima upload file besar (MP4 lokal) langsung ke disk, tanpa menahan di memori.
+function receiveFile(req, target, limit = 4 * 1024 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const out = fs.createWriteStream(target);
+    let size = 0;
+    let failed = false;
+
+    const fail = (error) => {
+      if (failed) return;
+      failed = true;
+      out.destroy();
+      req.unpipe(out);
+      reject(error);
+    };
+
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) fail(new Error('File terlalu besar (maks 4 GB)'));
+    });
+    req.on('error', fail);
+    out.on('error', fail);
+    out.on('finish', () => {
+      if (failed) return;
+      if (!size) return reject(new Error('File kosong'));
+      resolve(size);
+    });
+    req.pipe(out);
+  });
 }
 
 async function tools() {
@@ -187,6 +220,21 @@ async function api(req, res, url) {
     return json(res, 201, { job });
   }
 
+  if (req.method === 'POST' && pathname === '/api/jobs/local') {
+    const id = shortId();
+    const dir = path.join(JOBS_DIR, id);
+    fs.mkdirSync(dir, { recursive: true });
+    const target = path.join(dir, 'source.mp4');
+    try {
+      await receiveFile(req, target);
+      const job = await importLocalVideo(id, searchParams.get('name') || 'video.mp4');
+      return json(res, 201, { job });
+    } catch (error) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      throw error;
+    }
+  }
+
   const jobMatch = pathname.match(/^\/api\/jobs\/([a-f0-9]{8})(?:\/([a-z-]+))?$/);
   if (jobMatch) {
     const [, id, action] = jobMatch;
@@ -217,6 +265,11 @@ async function api(req, res, url) {
       const body = await readBody(req);
       const job = await setCustomThumbnail(id, body.dataUrl);
       return json(res, 200, { job });
+    }
+
+    if (action === 'frames' && req.method === 'POST') {
+      const body = await readBody(req, 16 * 1024 * 1024);
+      return json(res, 200, { job: addCapturedFrame(id, body.dataUrl) });
     }
 
     if (action === 'upload' && req.method === 'POST') {

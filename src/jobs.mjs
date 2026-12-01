@@ -19,6 +19,7 @@ import {
   extractFrames,
   fetchSourceThumbnail,
   ffmpegPath,
+  probeVideo,
   resolveVideo,
   trimVideo,
   ytdlpPath,
@@ -252,6 +253,140 @@ export function createJob(url) {
   jobs.set(id, job);
   touch(job);
   runPipeline(job);
+  return publicJob(job);
+}
+
+// Job dari file MP4 lokal: metadata dibaca lewat ffmpeg, tanpa yt-dlp.
+export async function importLocalVideo(id, originalName = 'video.mp4') {
+  const dir = jobDir(id);
+  const videoPath = path.join(dir, 'source.mp4');
+  if (!fs.existsSync(videoPath)) throw new Error('File video tidak ditemukan');
+
+  const label = cleanTitle(
+    String(originalName || 'video.mp4')
+      .replace(/\.[A-Za-z0-9]+$/, '')
+      .replace(/[._-]+/g, ' ')
+      .trim() || 'Video lokal',
+  );
+
+  const job = {
+    id,
+    url: '',
+    videoId: null,
+    source: 'local',
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+    status: 'working',
+    stage: 'metadata',
+    progress: 4,
+    message: 'Membaca file video',
+    meta: {
+      id: `local-${id}`,
+      title: label,
+      description: '',
+      channel: 'File lokal',
+      channelId: '',
+      uploaderUrl: '',
+      duration: 0,
+      viewCount: 0,
+      uploadDate: nowIso().slice(0, 10).replace(/-/g, ''),
+      tags: [],
+      categories: [],
+      thumbnail: '',
+      width: 0,
+      height: 0,
+      isLive: false,
+      webpageUrl: '',
+    },
+    files: {
+      video: 'source.mp4',
+      videoSize: fs.statSync(videoPath).size,
+      sourceThumb: null,
+    },
+    frames: [],
+    variants: [],
+    selectedVariant: null,
+    thumbText: '',
+    trim: null,
+    draft: null,
+    upload: null,
+    warning: null,
+    error: null,
+  };
+
+  jobs.set(id, job);
+  job.draft = buildDraft(job.meta);
+  touch(job);
+  runLocalPipeline(job).catch((error) => {
+    job.status = 'error';
+    job.stage = 'error';
+    job.error = String(error.message || error).slice(0, 500);
+    touch(job);
+  });
+  return publicJob(job);
+}
+
+async function runLocalPipeline(job) {
+  const dir = jobDir(job.id);
+  const videoPath = path.join(dir, job.files.video);
+  try {
+    const probe = await probeVideo(videoPath);
+    job.meta.duration = probe.duration;
+    job.meta.width = probe.width;
+    job.meta.height = probe.height;
+    job.draft = buildDraft(job.meta);
+    setStage(job, 'metadata', 12, 'Metadata file lokal siap');
+
+    setStage(job, 'thumbnail', 40, 'Mengambil frame video');
+    const frames = await extractFrames(videoPath, dir, probe.duration);
+    job.frames = frames.map((file) => path.basename(file));
+
+    setStage(job, 'thumbnail', 72, 'Membuat varian thumbnail');
+    try {
+      const variants = await generateThumbnails({
+        jobDir: dir,
+        sourceThumbBuffer: null,
+        frames,
+        title: job.meta.title,
+        channel: job.meta.channel,
+        duration: formatDuration(probe.duration),
+        text: '',
+        seed: Number.parseInt(job.id.slice(0, 4), 16) || 7,
+      });
+      job.variants = variants;
+      job.selectedVariant = variants[0]?.id || null;
+    } catch (error) {
+      job.variants = [];
+      job.selectedVariant = null;
+      job.warning = `Thumbnail otomatis gagal: ${error.message}`;
+    }
+
+    job.status = 'ready';
+    setStage(job, 'ready', 100, 'Siap diunggah');
+  } catch (error) {
+    job.status = 'error';
+    job.stage = 'error';
+    job.error = String(error.message || error).slice(0, 500);
+    touch(job);
+  }
+}
+
+// Simpan satu frame hasil tombol "Capture" ke galeri job.
+export function addCapturedFrame(id, dataUrl) {
+  const job = jobs.get(id);
+  if (!job) throw new Error('Job tidak ditemukan');
+  if (!job.files) throw new Error('Video belum siap');
+
+  const match = String(dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
+  if (!match) throw new Error('Format gambar tidak didukung');
+  const ext = match[1] === 'jpg' ? 'jpeg' : match[1];
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 6 * 1024 * 1024) throw new Error('Frame maksimal 6 MB');
+
+  const file = `capture-${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(jobDir(id), file), buffer);
+  job.frames = [...(job.frames || []), file];
+  touch(job);
   return publicJob(job);
 }
 

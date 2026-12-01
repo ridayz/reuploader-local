@@ -1,10 +1,10 @@
-# ReUploader
+# reUploader — YouTube Clipper & Thumbnail Studio
 
 Status: `done`
 
-Aplikasi lokal untuk mengunggah ulang video YouTube ke channel sendiri. Tempel satu link, aplikasi mengunduh videonya, menyimpan thumbnail asli dari link sebagai pilihan default, membuat empat varian pembanding, lalu mengunggah video beserta thumbnail pilihan ke YouTube.
+Aplikasi lokal untuk memotong ulang video YouTube (atau MP4 lokal), merancang thumbnail teks di atas frame pilihan, lalu mengunggah video + thumbnail ke channel sendiri. Semua jalan di mesin ini: unduh, potong, komposisi thumbnail, dan upload.
 
-UI memakai gaya OpenRouter: latar gelap kehijauan, aksen lime, tipografi Plus Jakarta Sans, dan panel berbatas tipis. Tersedia tema terang.
+Tampilan memakai arah **IVL Blue Clean HD**: terang saja, aksen biru `#003070`, kartu radius besar, shadow berlapis, tipografi Segoe UI Variable, dan angka monospace. Tidak ada mode gelap.
 
 ## Cara jalankan
 
@@ -21,10 +21,9 @@ Buka <http://127.0.0.1:4321>. Untuk mode pengembangan dengan auto-restart: `npm 
 Pemeriksaan cepat:
 
 ```bash
-npm run check
+npm run check          # yt-dlp, ffmpeg, varian thumbnail, endpoint /api/health
+node scripts/check-client.mjs   # sintaks app.js + referensi id di HTML
 ```
-
-Perintah ini menguji yt-dlp, ffmpeg, pembuatan empat varian thumbnail, dan endpoint `/api/health`.
 
 ## Hubungkan YouTube
 
@@ -37,75 +36,87 @@ Perintah ini menguji yt-dlp, ffmpeg, pembuatan empat varian thumbnail, dan endpo
 
 Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.gitignore` dan tidak pernah dikirim ke browser selain status `connected`, nama channel, dan informasi apakah secret sudah diisi.
 
-## Pakai
+## Alur pakai
 
-1. Di halaman **Upload baru**, tempel link YouTube (`watch`, `youtu.be`, `/shorts`, `/live`) lalu klik **Proses**. Tombol **Tempel** hanya mengambil link YouTube dari clipboard; teks lain seperti nama atau catatan diabaikan.
-2. Tunggu tahap metadata → unduh → thumbnail. Progres bisa dipantau langsung.
-3. Di panel **Video**, putar pratinjau hasil unduhan. Isi **Mulai** dan **Selesai** (format `mm:ss` atau `hh:mm:ss`), klik **Preview potongan** untuk memutar hanya rentang itu, lalu **Simpan potongan**. Klik **Pakai utuh** untuk membatalkan potongan.
-4. Di panel **Thumbnail**, klik **Buat thumbnail** untuk membuka studio teks langsung di dalam aplikasi (frame bersih job sudah terpilih), atau **Unggah gambar** untuk memakai file sendiri. Kolom teks singkat tetap bisa dipakai untuk mengubah judul pada varian lalu **Terapkan**.
-5. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
-6. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
+Tiga tab di header: **Workspace**, **Publish YT**, dan **History Upload** (plus ikon Pengaturan).
 
-Job lama tetap bisa dibuka dari **Riwayat**: klik baris atau ikon pensil di kolom aksi. Judul, deskripsi, tag, thumbnail, dan titik potong bisa diubah lagi; upload hanya aktif untuk job berstatus **Siap**.
+1. **Workspace** — tempel link YouTube lalu **Fetch**, klik **Muat contoh** untuk membuka job terakhir tanpa mengunduh ulang, atau **Upload MP4 Lokal** untuk memakai file sendiri (maksimal 4 GB). Progres unduh/probe/frame tampil langsung.
+2. **Video Clipper** — putar pratinjau, tarik handle IN/OUT di timeline (atau isi kolom `mm:ss`/`hh:mm:ss`), pakai preset **15s / 30s / 60s**, nyalakan **Loop Trim**, dan **Capture Frame** untuk menambah frame ke galeri latar thumbnail. **Simpan potongan** menulis titik potong ke metadata job; **Pakai utuh** menghapusnya. File asli tidak pernah dipotong.
+3. **Thumbnail Composer** — pilih latar dari **Thumbnail asli**, **Galeri frame** (termasuk hasil capture/upload foto), atau **Upload foto**. Atur slider **Zoom latar**, **Brightness**, dan **Vignette**. Tombol **Buka Studio Teks** membuka mesin teks; tombol download di kartu ini juga mengarah ke studio karena hanya di sana teks dirender.
+4. **Studio teks** — tulis tiga baris (kuning, putih, cyan), pilih font, atur kemiringan/ukuran, lalu **geser kotak teks** di kanvas atau tarik **4 sudut** untuk skala. Slider **Geser Kiri/Kanan** dan **Geser Atas/Bawah** tetap sinkron dengan kotak. Studio memuat frame job yang sedang dibuka, menyimpan pengaturan per job di browser, dan menyediakan **Download Full Thumbnail** (PNG 1920×1080) serta **Download Teks Transparan** (PNG 1920×1080, teks saja). Tombol **Pakai sebagai thumbnail** langsung memasang hasilnya ke job.
+5. **Publish YT** — judul otomatis mengikuti teks thumbnail (bisa **Sinkron dari teks thumbnail** kapan saja), **Generate Deskripsi Bersih** membuat deskripsi tanpa credit/watermark/link, tag dikelola sebagai chip, dan visibilitas bisa **Public / Unlisted / Private**. Centang pernyataan hak unggah lalu **Publish ke YouTube**.
+6. **History Upload** — di desktop berupa tabel, di layar kecil berubah jadi kartu. Setiap baris punya **Edit Potong & Thumbnail** (membuka workspace job) dan **Edit Deskripsi** (langsung ke Publish). Thumbnail, durasi potong, titik IN/OUT, teks, dan posisi bisa diedit ulang.
 
-Thumbnail yang tersedia:
+## Generator teks thumbnail
+
+Menu ini juga bisa dibuka mandiri di <http://127.0.0.1:4321/thumb-text.html>; di dalam workspace job mesin yang sama muncul sebagai **studio** lewat iframe `?embed=1&job=<id>`.
+
+- Tiga baris teks (kuning, putih, cyan) dengan pratinjau SVG langsung.
+- Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
+- Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&`, `BARENG` di baris ketiga otomatis jadi putih kecil.
+- Posisi teks disimpan sebagai `posX`, `posY`, dan `scale`; drag kotak atau tarik sudut memakai Pointer Events sehingga jalan untuk mouse maupun sentuh.
+- Panel **Gambar Latar** menempelkan teks ke foto: unggah gambar sendiri, pilih frame job, atau pakai thumbnail asli. Slider zoom/brightness/vignette/redupkan ikut tersimpan dan tercermin ke komposer di luar studio.
+- Ekspor menghasilkan PNG 1920×1080: **full** (latar + teks) atau **teks transparan** saja. Mesin render SVG (font, gradasi, auto-parser kata sambung, multi-layer shadow) dipertahankan apa adanya.
+
+Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul.
+
+## Thumbnail job
 
 | Pilihan | Karakter |
 | --- | --- |
-| Asli | Thumbnail asli dari link, dipilih default |
+| Custom / Studio | Hasil studio teks atau unggahan sendiri (1920×1080); dipilih setelah dipasang |
+| Asli | Thumbnail asli dari link |
 | Impact | Frame dekat, Anton, warna kuning/putih/cyan |
 | Frame | Frame video lain, Anton, judul di bawah |
 | Duotone | Hitam putih kontras, Anton, judul tebal |
 | Bersih | Frame penuh, Anton, tipografi lebih ringan |
-| Gambar sendiri | Hasil studio teks di dalam aplikasi, atau unggahan sendiri (1920×1080) |
 
-Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama dengan thumbnail sumber dan berisiko dianggap duplikat. Empat varian lain diambil dari frame video dan diberi skor beda. Teks varian memakai font Anton dengan outer stroke putih, outline hitam, dan gradient; warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
+Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama dengan thumbnail sumber dan berisiko dianggap duplikat. Empat varian otomatis diambil dari frame video dan diberi skor beda. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber.
 
-Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
+## Potong video
 
-## Preview & potong video
-
-Panel **Video** muncul setelah unduhan selesai dan bisa dipakai tanpa memakai kuota YouTube.
-
-- Pemutar video memakai file hasil unduhan (`source.mp4`) langsung dari disk, lengkap dengan kontrol putar, seek, dan volume.
-- Isi **Mulai** dan **Selesai** dalam `mm:ss` atau `hh:mm:ss`, lalu **Preview potongan** memutar hanya rentang tersebut dan berhenti otomatis di titik selesai.
-- **Simpan potongan** menyimpan titik potong ke metadata job. Rentang minimal 2 detik dan tidak boleh melewati durasi video.
-- **Pakai utuh** menghapus titik potong.
-- Potongan baru benar-benar dipotong oleh ffmpeg **saat upload**: aplikasi membuat `upload-trim.mp4` sementara (H.264, AAC, faststart), mengunggahnya, lalu menghapusnya. File asli tetap utuh sehingga pratinjau selalu versi lengkap dan bisa diputar ulang kapan saja.
+- Pemutar memakai `source.mp4` langsung dari disk, lengkap dengan kontrol putar, seek, dan volume.
+- Rentang minimal 2 detik dan tidak boleh melewati durasi video.
+- Potongan baru benar-benar dipotong oleh ffmpeg **saat upload**: aplikasi membuat `upload-trim.mp4` sementara (H.264, AAC, faststart), mengunggahnya, lalu menghapusnya. File asli tetap utuh sehingga pratinjau selalu versi lengkap.
 - Tanpa titik potong, upload memakai file asli apa adanya tanpa re-encode.
 
-## Generator teks thumbnail
+## Kuota & batasan YouTube
 
-Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.html> di tab baru, jadi job yang sedang berjalan tidak terganggu. Di dalam workspace job, tombol **Buat thumbnail** membuka mesin yang sama sebagai **studio** tanpa meninggalkan aplikasi.
-
-- Tiga baris teks (kuning, putih, cyan) dengan pratinjau SVG langsung.
-- Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
-- Slider kemiringan (skew), ukuran teks, plus **Geser Kiri/Kanan** dan **Geser Atas/Bawah** untuk menaruh teks di posisi mana pun. Posisi ini ikut terbawa ke hasil export. Preset contoh cepat tetap tersedia.
-- Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
-- Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama). Di studio, hanya frame job yang sedang dibuka yang ditampilkan dan frame pertama langsung terpasang.
-- Slider **Redupkan latar (opsional)** mulai dari 0% supaya gambar tetap terang; naikkan hanya kalau teks perlu kontras tambahan.
-- Tombol export otomatis jadi **Export JPG** saat ada foto (JPG 1920×1080, teks sudah menempel). Tanpa foto, tombol tetap **Export PNG** untuk PNG transparan 1920×1080.
-- Di studio ada tombol **Pakai sebagai thumbnail**: JPG 1920×1080 langsung dipasang ke job sebagai varian **gambar sendiri**, tanpa mengunduh lalu mengunggah ulang.
-- Pengaturan studio (teks, font, slider, frame) disimpan per job di browser. Menutup studio atau pindah menu tidak menghilangkan editor; membuka job yang sama lagi akan memulihkan susunan terakhir.
-- Kotak kode menyediakan SVG + CSS untuk disalin.
-
-Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. Di studio, hasil komposit langsung dipasang ke job lewat `setCustomThumbnail`; halaman generator mandiri tetap bisa mengunduh JPG/PNG.
-
-Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan terakhir disimpan di browser (localStorage), jadi tetap sama saat halaman dibuka lagi.
+Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
 
 ## Data & penyimpanan
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
-- `data/jobs.json` — indeks seluruh job.
-- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, empat varian thumbnail, dan `thumb-custom.jpg` bila memakai studio/gambar sendiri. Pilihan **Asli** memakai `source-thumb.jpg` langsung. Saat upload dengan potongan, `upload-trim.mp4` hanya ada sementara lalu dihapus.
+- `data/jobs.json` — indeks seluruh job, termasuk `trim`, `draft`, `frames`, dan varian.
+- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, varian thumbnail, frame hasil capture/upload, dan `thumb-custom.jpg` bila memakai studio/gambar sendiri. Saat upload dengan potongan, `upload-trim.mp4` hanya ada sementara lalu dihapus.
 - `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
-- `assets/fonts/Anton-Regular.ttf` — font thumbnail; lisensi OFL ada di folder yang sama.
+- `assets/fonts/Anton-Regular.ttf` — font varian thumbnail; lisensi OFL ada di folder yang sama.
+- Pengaturan studio disimpan per job di `localStorage` (`thumbtext-job:<id>`), komposer di `reuploader-compose:<id>`.
 
 Halaman **Pengaturan → Alat & penyimpanan** bisa memasang ulang yt-dlp dan menghapus file video dari job yang sudah selesai. Video dari job yang belum selesai sengaja disimpan agar tetap bisa diunggah.
 
 File sementara/probe selalu taruh di `D:\tmp\reuploader\`, **jangan di drive C**. Setelah selesai, folder itu boleh dihapus.
 
 Aplikasi hanya mendengarkan di `127.0.0.1`. Untuk video yang memerlukan login, set `YTDLP_COOKIES` ke file cookies berformat Netscape (lihat `.env.example`). Jangan simpan cookies di repo.
+
+## Pintasan API
+
+```bash
+# Mulai job dari link YouTube
+curl -X POST http://127.0.0.1:4321/api/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://www.youtube.com/watch?v=U84gwLKWJz8"}'
+
+# Unggah MP4 lokal (body biner)
+curl -X POST "http://127.0.0.1:4321/api/jobs/local?name=klip.mp4" \
+  -H 'Content-Type: video/mp4' --data-binary "@klip.mp4"
+
+# Simpan titik potong
+curl -X PATCH http://127.0.0.1:4321/api/jobs/<id> \
+  -H 'Content-Type: application/json' -d '{"trim":{"start":14,"end":60}}'
+```
+
+Capture frame dan upload foto latar memakai `POST /api/jobs/:id/frames` dengan `dataUrl` gambar.
 
 ## Catatan hak
 
@@ -119,11 +130,3 @@ Alat ini netral: tanggung jawab atas hak cipta, lisensi, dan kepatuhan terhadap 
 - **"custom thumbnail gagal"** — verifikasi channel dan izin `youtube.upload`, lalu coba lagi dari job yang sudah ada.
 - **"Tidak dapat diproses · durasi terlalu panjang"** — channel belum terverifikasi membatasi video maksimal 15 menit. Potong videonya atau verifikasi channel.
 - **Port 4321 dipakai** — set `PORT` lain di environment; redirect URI di Google Cloud harus ikut diubah.
-
-Reproduksi cepat dari contoh link:
-
-```bash
-curl -X POST http://127.0.0.1:4321/api/jobs \
-  -H 'Content-Type: application/json' \
-  -d '{"url":"https://www.youtube.com/watch?v=U84gwLKWJz8"}'
-```
