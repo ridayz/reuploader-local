@@ -666,6 +666,25 @@ function bindJobForm(job) {
     // Values already come from state.draft.
   }
   updateCounters();
+  primeVideoPreview(job);
+}
+
+// Frame awal video sering hitam; lompat sedikit supaya panel tidak terlihat kosong.
+function primeVideoPreview(job) {
+  const video = $('[data-trim-video]');
+  if (!video) return;
+  const seek = () => {
+    if (video.dataset.primed) return;
+    video.dataset.primed = '1';
+    const target = job.trim?.start ?? Math.min(3, (video.duration || job.meta?.duration || 0) * 0.05);
+    try {
+      video.currentTime = Math.max(0, target);
+    } catch {
+      // abaikan
+    }
+  };
+  if (video.readyState >= 1) seek();
+  else video.addEventListener('loadedmetadata', seek, { once: true });
 }
 
 function updateCounters() {
