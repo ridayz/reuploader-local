@@ -67,10 +67,12 @@ Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.htm
 - Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
 - Slider kemiringan (skew) dan ukuran teks, plus preset contoh cepat.
 - Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
-- Tombol **Download PNG** menghasilkan PNG transparan 1920×1080 siap dipasang di editor.
+- Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama).
+- Slider **Redupkan latar** mengatur scrim gelap di belakang teks.
+- Tombol export otomatis jadi **Export JPG** saat ada foto (JPG 1920×1080, teks sudah menempel). Tanpa foto, tombol tetap **Export PNG** untuk PNG transparan 1920×1080.
 - Kotak kode menyediakan SVG + CSS untuk disalin.
 
-Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. PNG hasil generator belum otomatis masuk ke job; pasang lewat panel **Thumbnail → unggah gambar sendiri**, atau integrasikan nanti ke `setCustomThumbnail`.
+Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. JPG hasil komposit belum otomatis masuk ke job; pasang lewat panel **Thumbnail → unggah gambar sendiri**, atau integrasikan nanti ke `setCustomThumbnail`.
 
 Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan terakhir disimpan di browser (localStorage), jadi tetap sama saat halaman dibuka lagi.
 

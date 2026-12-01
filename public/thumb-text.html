@@ -427,6 +427,62 @@
             min-height: 340px;
         }
 
+        /* ---------- Latar foto (komposit teks di atas gambar) ---------- */
+        .stage-photo,
+        .stage-scrim {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .stage-photo {
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        .stage-scrim {
+            z-index: 1;
+        }
+
+        #oceanDecor {
+            z-index: 1;
+        }
+
+        #previewStage.has-photo #oceanDecor {
+            display: none !important;
+        }
+
+        #thumbSvg {
+            position: relative;
+            z-index: 2;
+        }
+
+        .photo-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .photo-status {
+            margin: 0;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--text-3);
+            word-break: break-word;
+        }
+
+        .photo-file-input {
+            display: none;
+        }
+
+        #photoBadge.is-on {
+            color: var(--accent);
+            background: var(--accent-soft);
+            border-color: var(--accent-ring);
+        }
+
         .bg-transparent-grid {
             background-color: var(--checker-a);
             background-image:
@@ -1013,6 +1069,10 @@
 
                 <!-- Stage Area -->
                 <div id="previewStage" class="bg-transparent-grid relative flex items-center justify-center overflow-hidden">
+                    <!-- Latar foto pilihan user (di belakang teks) -->
+                    <img id="photoPreview" class="stage-photo" alt="Pratinjau gambar latar" style="display: none">
+                    <div id="photoScrim" class="stage-scrim" style="display: none"></div>
+
                     <!-- Decorative subtle water splash rings for Ocean mode -->
                     <div id="oceanDecor" style="display: none" class="pointer-events-none absolute inset-0 overflow-hidden opacity-40">
                         <div class="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl"></div>
@@ -1189,6 +1249,44 @@
                         </div>
                     </div>
 
+                    <!-- Gambar Latar -->
+                    <hr class="divider">
+
+                    <div class="field-group">
+                        <div class="field-top">
+                            <span class="section-title">Gambar Latar</span>
+                            <span id="photoBadge" class="mini-badge">Belum ada</span>
+                        </div>
+                        <p id="photoStatus" class="photo-status">Tempel teks ke foto pilihanmu. Tanpa foto, hasil export tetap PNG transparan.</p>
+
+                        <div class="photo-actions">
+                            <button type="button" id="btnPhotoUpload" class="btn btn-sm">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                Unggah Gambar
+                            </button>
+                            <button type="button" id="btnPhotoClear" class="btn btn-sm" disabled>
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                Hapus
+                            </button>
+                            <input type="file" id="photoInput" accept="image/png,image/jpeg,image/webp" class="photo-file-input">
+                        </div>
+
+                        <div class="slider-box">
+                            <label for="jobPhotoSelect" class="field-label">Ambil dari job</label>
+                            <select id="jobPhotoSelect" class="field field-select">
+                                <option value="">Memuat job…</option>
+                            </select>
+                        </div>
+
+                        <div class="slider-box">
+                            <div class="slider-row">
+                                <span>Redupkan latar</span>
+                                <span id="dimVal" class="slider-value">25%</span>
+                            </div>
+                            <input type="range" id="dimSlider" min="0" max="80" value="25">
+                        </div>
+                    </div>
+
                     <!-- Preset Examples -->
                     <hr class="divider">
 
@@ -1253,7 +1351,23 @@
         const btnCopyCode = document.getElementById('btnCopyCode');
         const copyBtnText = document.getElementById('copyBtnText');
         const btnDownloadPng = document.getElementById('btnDownloadPng');
+        const exportLabel = btnDownloadPng.querySelector('span');
         const btnReset = document.getElementById('btnReset');
+
+        // Kontrol gambar latar (komposit teks di atas foto)
+        const photoPreview = document.getElementById('photoPreview');
+        const photoScrim = document.getElementById('photoScrim');
+        const photoInput = document.getElementById('photoInput');
+        const btnPhotoUpload = document.getElementById('btnPhotoUpload');
+        const btnPhotoClear = document.getElementById('btnPhotoClear');
+        const jobPhotoSelect = document.getElementById('jobPhotoSelect');
+        const dimSlider = document.getElementById('dimSlider');
+        const dimVal = document.getElementById('dimVal');
+        const photoStatus = document.getElementById('photoStatus');
+        const photoBadge = document.getElementById('photoBadge');
+
+        // State foto: satu-satunya sumber untuk preview & export
+        window.thumbPhoto = { ready: false, image: null, url: '', name: '', dim: 25 };
 
         const toast = document.getElementById('toast');
         const toastMessage = document.getElementById('toastMessage');
@@ -1276,6 +1390,159 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2600);
         }
+
+        // ==========================================================================
+        // GAMBAR LATAR: upload sendiri atau ambil frame/thumbnail dari job ReUploader
+        // ==========================================================================
+        function syncPhotoScrim() {
+            const dim = Number(dimSlider.value) || 0;
+            const state = window.thumbPhoto;
+            state.dim = dim;
+            dimVal.textContent = `${dim}%`;
+            photoScrim.style.display = state.ready && dim > 0 ? 'block' : 'none';
+            photoScrim.style.background = `rgba(0, 0, 0, ${(dim / 100).toFixed(2)})`;
+        }
+
+        function syncOceanDecor() {
+            const active = document.querySelector('.bg-btn.active');
+            const isOcean = active && active.getAttribute('data-bg') === 'bg-ocean-action';
+            oceanDecor.style.display = !window.thumbPhoto.ready && isOcean ? 'block' : 'none';
+        }
+
+        function setPhoto(image, url, name) {
+            const state = window.thumbPhoto;
+            if (state.url && state.url.startsWith('blob:') && state.url !== url) {
+                URL.revokeObjectURL(state.url);
+            }
+
+            state.ready = true;
+            state.image = image;
+            state.url = url;
+            state.name = name || 'Gambar latar';
+
+            photoPreview.src = url;
+            photoPreview.style.display = 'block';
+            previewStage.classList.add('has-photo');
+            btnPhotoClear.disabled = false;
+            photoBadge.textContent = 'Aktif';
+            photoBadge.classList.add('is-on');
+            photoStatus.textContent = state.name;
+            exportLabel.textContent = 'Export JPG';
+
+            syncPhotoScrim();
+            syncOceanDecor();
+            showToast('Gambar latar siap. Teks ditempel di atasnya.');
+        }
+
+        function clearPhoto(silent = false) {
+            const state = window.thumbPhoto;
+            if (state.url && state.url.startsWith('blob:')) {
+                URL.revokeObjectURL(state.url);
+            }
+
+            state.ready = false;
+            state.image = null;
+            state.url = '';
+            state.name = '';
+
+            photoPreview.removeAttribute('src');
+            photoPreview.style.display = 'none';
+            photoScrim.style.display = 'none';
+            previewStage.classList.remove('has-photo');
+            btnPhotoClear.disabled = true;
+            photoBadge.textContent = 'Belum ada';
+            photoBadge.classList.remove('is-on');
+            photoStatus.textContent = 'Tempel teks ke foto pilihanmu. Tanpa foto, hasil export tetap PNG transparan.';
+            exportLabel.textContent = 'Export PNG';
+            jobPhotoSelect.value = '';
+
+            syncOceanDecor();
+            if (!silent) showToast('Gambar latar dihapus. Export kembali ke PNG transparan.');
+        }
+
+        function loadPhotoFromUrl(url, name) {
+            photoStatus.textContent = 'Memuat gambar…';
+            const image = new Image();
+            image.crossOrigin = 'anonymous';
+            image.onload = () => setPhoto(image, url, name);
+            image.onerror = () => {
+                photoStatus.textContent = 'Gagal memuat gambar. Coba file lain.';
+                showToast('Gagal memuat gambar latar.');
+            };
+            image.src = url;
+        }
+
+        function drawCoverImage(ctx, image, width, height) {
+            const iw = image.naturalWidth || image.width;
+            const ih = image.naturalHeight || image.height;
+            if (!iw || !ih) return;
+            const scale = Math.max(width / iw, height / ih);
+            const dw = iw * scale;
+            const dh = ih * scale;
+            ctx.drawImage(image, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        }
+
+        async function loadJobPhotoOptions() {
+            try {
+                const response = await fetch('/api/jobs');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const jobs = (data.jobs || []).filter((job) => job && job.id);
+
+                jobPhotoSelect.innerHTML = '<option value="">Pilih gambar dari job…</option>';
+                let total = 0;
+
+                jobs.forEach((job) => {
+                    const items = (job.frames || []).map((frame, index) => ({
+                        label: `Frame bersih ${index + 1}`,
+                        file: frame
+                    }));
+                    if (!items.length) return;
+
+                    const group = document.createElement('optgroup');
+                    const title = (job.meta && job.meta.title) || job.title || job.id;
+                    group.label = `${String(title).slice(0, 42)} · ${job.id}`;
+
+                    items.forEach((item) => {
+                        const option = document.createElement('option');
+                        option.value = `/media/${job.id}/${item.file}`;
+                        option.textContent = `${item.label} — ${job.id}`;
+                        group.appendChild(option);
+                        total += 1;
+                    });
+
+                    jobPhotoSelect.appendChild(group);
+                });
+
+                if (!total) {
+                    jobPhotoSelect.innerHTML = '<option value="">Belum ada job dengan gambar</option>';
+                }
+            } catch (err) {
+                console.error(err);
+                jobPhotoSelect.innerHTML = '<option value="">Job tidak tersedia</option>';
+            }
+        }
+
+        // Event gambar latar
+        btnPhotoUpload.addEventListener('click', () => photoInput.click());
+
+        photoInput.addEventListener('change', () => {
+            const file = photoInput.files && photoInput.files[0];
+            if (!file) return;
+            loadPhotoFromUrl(URL.createObjectURL(file), file.name);
+            photoInput.value = '';
+        });
+
+        btnPhotoClear.addEventListener('click', () => clearPhoto());
+
+        jobPhotoSelect.addEventListener('change', () => {
+            const url = jobPhotoSelect.value;
+            if (!url) return;
+            const option = jobPhotoSelect.selectedOptions[0];
+            loadPhotoFromUrl(url, option ? option.textContent : 'Gambar job');
+        });
+
+        dimSlider.addEventListener('input', syncPhotoScrim);
 
         // Helper membuat elemen SVG dengan namespace yang valid
         function createSvgEl(tag, attrs = {}) {
@@ -1513,7 +1780,8 @@
 
                 const bgClass = btn.getAttribute('data-bg');
                 previewStage.className = `${bgClass} relative min-h-[320px] sm:min-h-[380px] flex items-center justify-center p-6 overflow-hidden`;
-                oceanDecor.style.display = bgClass === 'bg-ocean-action' ? 'block' : 'none';
+                previewStage.classList.toggle('has-photo', window.thumbPhoto.ready);
+                syncOceanDecor();
             });
         });
 
@@ -1540,6 +1808,9 @@
             skewVal.textContent = '-5°';
             scaleSlider.value = 100;
             scaleVal.textContent = '100%';
+            dimSlider.value = 25;
+            clearPhoto(true);
+            syncPhotoScrim();
             renderThumbnailText();
             showToast('Dikembalikan ke pengaturan awal');
         });
@@ -1663,6 +1934,17 @@
                     });
                 };
 
+                // Pass 0: Gambar latar foto (cover-crop) + scrim peredup, tanpa menyentuh mesin teks
+                const photoState = window.thumbPhoto;
+                const hasPhoto = Boolean(photoState && photoState.ready && photoState.image);
+                if (hasPhoto) {
+                    drawCoverImage(ctx, photoState.image, canvas.width, canvas.height);
+                    if (photoState.dim > 0) {
+                        ctx.fillStyle = `rgba(0, 0, 0, ${(photoState.dim / 100).toFixed(3)})`;
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+                }
+
                 ctx.save();
                 ctx.translate(canvas.width / 2, canvas.height / 2);
                 ctx.rotate(rotRad);
@@ -1689,15 +1971,21 @@
 
                 ctx.restore();
 
-                // Trigger Download PNG
+                // Trigger Download: JPG saat ada foto latar, PNG transparan saat tanpa foto
                 const link = document.createElement('a');
-                link.download = `thumbnail-text-${Date.now()}.png`;
-                link.href = canvas.toDataURL('image/png');
+                const stamp = Date.now();
+                if (hasPhoto) {
+                    link.download = `thumbnail-jpg-${stamp}.jpg`;
+                    link.href = canvas.toDataURL('image/jpeg', 0.92);
+                } else {
+                    link.download = `thumbnail-text-${stamp}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                }
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
 
-                showToast('PNG Transparan berhasil didownload!');
+                showToast(hasPhoto ? 'JPG 1920×1080 berhasil didownload!' : 'PNG Transparan berhasil didownload!');
             } catch (err) {
                 console.error(err);
                 showToast('Terjadi kesalahan saat merender PNG.');
@@ -1706,6 +1994,8 @@
 
         // Render awal saat halaman dibuka
         renderThumbnailText();
+        loadJobPhotoOptions();
+        syncPhotoScrim();
     </script>
 
     <!-- Toggle tema (hanya UI, tidak menyentuh mesin render/export) -->
