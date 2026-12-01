@@ -18,7 +18,9 @@ import {
   downloadVideo,
   extractFrames,
   fetchSourceThumbnail,
+  ffmpegPath,
   resolveVideo,
+  trimVideo,
   ytdlpPath,
 } from './tools.mjs';
 import { cleanTitle, generateThumbnails, normalizeCustomThumbnail } from './thumbs.mjs';
@@ -98,6 +100,25 @@ function buildDraft(meta) {
     privacy: config.defaults.privacy || 'unlisted',
     categoryId: config.defaults.categoryId || '22',
     madeForKids: false,
+  };
+}
+
+function normalizeTrim(meta, value) {
+  if (value === null || value === undefined || value === false) return null;
+  const duration = Number(meta?.duration || 0);
+  const start = Number(value.start);
+  const end = Number(value.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    throw new Error('Waktu potongan tidak valid');
+  }
+  if (start < 0) throw new Error('Waktu mulai tidak boleh negatif');
+  if (end <= start) throw new Error('Waktu selesai harus lebih besar dari waktu mulai');
+  if (duration > 0 && start >= duration) throw new Error('Waktu mulai melebihi durasi video');
+  const cappedEnd = duration > 0 ? Math.min(end, duration) : end;
+  if (cappedEnd - start < 2) throw new Error('Potongan minimal 2 detik');
+  return {
+    start: Math.round(start * 10) / 10,
+    end: Math.round(cappedEnd * 10) / 10,
   };
 }
 
@@ -221,6 +242,7 @@ export function createJob(url) {
     variants: [],
     selectedVariant: null,
     thumbText: '',
+    trim: null,
     draft: null,
     upload: null,
     warning: null,
@@ -259,6 +281,10 @@ export function updateJob(id, patch = {}) {
     if (typeof patch.draft.categoryId === 'string') next.categoryId = patch.draft.categoryId;
     if (typeof patch.draft.madeForKids === 'boolean') next.madeForKids = patch.draft.madeForKids;
     job.draft = next;
+  }
+
+  if ('trim' in patch) {
+    job.trim = normalizeTrim(job.meta, patch.trim);
   }
 
   touch(job);
@@ -338,23 +364,46 @@ export async function uploadJob(id, payload) {
     job.variants.find((v) => v.id === (payload.variantId || job.selectedVariant)) || null;
   if (!variant) throw new Error('Pilih thumbnail dulu');
 
-  const videoPath = path.join(jobDir(id), safeName(job.files.video));
-  if (!fs.existsSync(videoPath)) throw new Error('File video hilang dari disk');
+  const sourceVideoPath = path.join(jobDir(id), safeName(job.files.video));
+  if (!fs.existsSync(sourceVideoPath)) throw new Error('File video hilang dari disk');
 
   job.draft = { title, description, tags, privacy, categoryId, madeForKids };
   job.status = 'uploading';
   job.stage = 'upload';
   job.progress = 100;
   job.error = null;
-  job.upload = { pct: 0, phase: 'video', error: null, videoId: null, url: null };
+  job.upload = {
+    pct: 0,
+    phase: 'video',
+    error: null,
+    videoId: null,
+    url: null,
+    trimmed: Boolean(job.trim),
+  };
   touch(job);
 
   const controller = new AbortController();
   controllers.set(id, controller);
 
+  let uploadPath = sourceVideoPath;
+  let trimmedPath = null;
+
   try {
+    if (job.trim) {
+      if (!ffmpegPath()) throw new Error('ffmpeg tidak tersedia untuk memotong video');
+      trimmedPath = path.join(jobDir(id), 'upload-trim.mp4');
+      job.message = 'Memotong video…';
+      touch(job);
+      await trimVideo(sourceVideoPath, trimmedPath, job.trim.start, job.trim.end, {
+        signal: controller.signal,
+      });
+      uploadPath = trimmedPath;
+      job.message = 'Mengunggah video';
+      touch(job);
+    }
+
     const result = await uploadVideo({
-      filePath: videoPath,
+      filePath: uploadPath,
       title,
       description,
       tags,
@@ -400,6 +449,13 @@ export async function uploadJob(id, payload) {
     touch(job);
     throw error;
   } finally {
+    if (trimmedPath) {
+      try {
+        fs.rmSync(trimmedPath, { force: true });
+      } catch {
+        // abaikan
+      }
+    }
     controllers.delete(id);
   }
 

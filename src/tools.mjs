@@ -280,6 +280,58 @@ export async function downloadVideo(url, dir, { onProgress, signal } = {}) {
   return file;
 }
 
+export async function trimVideo(input, output, start, end, { signal } = {}) {
+  const ffmpeg = ffmpegPath();
+  if (!ffmpeg) throw new Error('ffmpeg belum tersedia untuk memotong video');
+  const from = Math.max(0, Number(start) || 0);
+  const to = Number(end);
+  if (!Number.isFinite(to) || to <= from) throw new Error('Rentang potongan tidak valid');
+  const duration = to - from;
+
+  try {
+    fs.rmSync(output, { force: true });
+  } catch {
+    // abaikan
+  }
+
+  await spawnCapture(
+    ffmpeg,
+    [
+      '-ss',
+      String(from),
+      '-i',
+      input,
+      '-t',
+      String(duration),
+      '-map',
+      '0:v:0',
+      '-map',
+      '0:a?',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '20',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '160k',
+      '-movflags',
+      '+faststart',
+      '-y',
+      output,
+    ],
+    { timeout: 30 * 60 * 1000, signal },
+  );
+
+  if (!fs.existsSync(output) || fs.statSync(output).size === 0) {
+    throw new Error('Hasil potongan video kosong');
+  }
+
+  return output;
+}
+
 export async function extractFrames(video, dir, duration) {
   const ffmpeg = ffmpegPath();
   if (!ffmpeg || !video) return [];

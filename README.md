@@ -41,9 +41,10 @@ Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.g
 
 1. Di halaman **Upload baru**, tempel link YouTube (`watch`, `youtu.be`, `/shorts`, `/live`) lalu klik **Proses**. Tombol **Tempel** hanya mengambil link YouTube dari clipboard; teks lain seperti nama atau catatan diabaikan.
 2. Tunggu tahap metadata → unduh → thumbnail. Progres bisa dipantau langsung.
-3. Di panel **Thumbnail**, pilih salah satu varian atau unggah gambar sendiri. Kolom teks singkat bisa dipakai untuk mengubah judul pada thumbnail lalu **Terapkan**.
-4. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
-5. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
+3. Di panel **Video**, putar pratinjau hasil unduhan. Isi **Mulai** dan **Selesai** (format `mm:ss` atau `hh:mm:ss`), klik **Preview potongan** untuk memutar hanya rentang itu, lalu **Simpan potongan**. Klik **Pakai utuh** untuk membatalkan potongan.
+4. Di panel **Thumbnail**, pilih salah satu varian atau unggah gambar sendiri. Kolom teks singkat bisa dipakai untuk mengubah judul pada thumbnail lalu **Terapkan**.
+5. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
+6. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
 
 Thumbnail yang tersedia:
 
@@ -58,6 +59,17 @@ Thumbnail yang tersedia:
 Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama dengan thumbnail sumber dan berisiko dianggap duplikat. Empat varian lain diambil dari frame video dan diberi skor beda. Teks varian memakai font Anton dengan outer stroke putih, outline hitam, dan gradient; warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
 Upload memakai **1.600 unit kuota** per video, jadi akun biasa dengan kuota 10.000 unit hanya cukup untuk sekitar enam upload per hari. Channel belum terverifikasi hanya bisa memproses video sampai **15 menit**; video lebih panjang tetap terunggah tetapi YouTube menandainya "Tidak dapat diproses". Thumbnail kustom juga hanya bisa dipasang jika channel sudah terverifikasi untuk fitur tersebut; jika gagal, video tetap terunggah dan alasan kegagalan muncul di job.
+
+## Preview & potong video
+
+Panel **Video** muncul setelah unduhan selesai dan bisa dipakai tanpa memakai kuota YouTube.
+
+- Pemutar video memakai file hasil unduhan (`source.mp4`) langsung dari disk, lengkap dengan kontrol putar, seek, dan volume.
+- Isi **Mulai** dan **Selesai** dalam `mm:ss` atau `hh:mm:ss`, lalu **Preview potongan** memutar hanya rentang tersebut dan berhenti otomatis di titik selesai.
+- **Simpan potongan** menyimpan titik potong ke metadata job. Rentang minimal 2 detik dan tidak boleh melewati durasi video.
+- **Pakai utuh** menghapus titik potong.
+- Potongan baru benar-benar dipotong oleh ffmpeg **saat upload**: aplikasi membuat `upload-trim.mp4` sementara (H.264, AAC, faststart), mengunggahnya, lalu menghapusnya. File asli tetap utuh sehingga pratinjau selalu versi lengkap dan bisa diputar ulang kapan saja.
+- Tanpa titik potong, upload memakai file asli apa adanya tanpa re-encode.
 
 ## Generator teks thumbnail
 
@@ -80,7 +92,7 @@ Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan ter
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
 - `data/jobs.json` — indeks seluruh job.
-- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail. Pilihan **Asli** memakai `source-thumb.jpg` langsung.
+- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail. Pilihan **Asli** memakai `source-thumb.jpg` langsung. Saat upload dengan potongan, `upload-trim.mp4` hanya ada sementara lalu dihapus.
 - `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
 - `assets/fonts/Anton-Regular.ttf` — font thumbnail; lisensi OFL ada di folder yang sama.
 

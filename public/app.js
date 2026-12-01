@@ -86,6 +86,16 @@ function fmtDuration(seconds) {
     : `${m}:${String(s).padStart(2, '0')}`;
 }
 
+// "1:23" / "01:02:03" / "83" -> detik. NaN kalau tidak valid.
+function parseClock(value) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!text) return Number.NaN;
+  if (!/^\d+(?::\d{1,2}){0,2}(?:\.\d+)?$/.test(text)) return Number.NaN;
+  const parts = text.split(':').map(Number);
+  if (parts.some((part) => !Number.isFinite(part))) return Number.NaN;
+  return parts.reduce((total, part) => total * 60 + part, 0);
+}
+
 function fmtViews(count) {
   const value = Number(count) || 0;
   return new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
@@ -240,6 +250,7 @@ function jobKey(job) {
     job.upload?.phase || '',
     job.error || '',
     job.warning || '',
+    job.trim ? `${job.trim.start}-${job.trim.end}` : 'full',
   ].join('|');
 }
 
@@ -369,6 +380,49 @@ function renderVariant(job, variant) {
         <span class="variant-note">${esc(variant.note)}</span>
       </span>
     </button>`;
+}
+
+function renderVideoPanel(job) {
+  if (!job.files?.video || !job.files.videoFile) return '';
+
+  const duration = Number(job.meta?.duration) || 0;
+  const start = job.trim ? job.trim.start : 0;
+  const end = job.trim ? job.trim.end : duration;
+  const src = `/media/${job.id}/${encodeURIComponent(job.files.videoFile)}`;
+  const label = job.trim
+    ? `potong ${fmtDuration(start)}–${fmtDuration(end)} · ${fmtDuration(Math.max(0, end - start))}`
+    : 'durasi penuh';
+
+  return `<section class="panel video-panel">
+    <div class="panel-head">
+      <h2>Video</h2>
+      <span class="meta mono">${esc(label)}</span>
+      <a class="btn ghost sm spacer" href="${esc(src)}" download title="Unduh video asli">${icon('download')} Unduh</a>
+    </div>
+    <div class="panel-body">
+      <video class="video-preview" data-trim-video controls preload="metadata" src="${esc(src)}"></video>
+      <div class="trim-grid">
+        <div class="field">
+          <label for="trim-start">Mulai</label>
+          <input id="trim-start" class="mono" type="text" value="${fmtDuration(start)}" placeholder="0:00" />
+        </div>
+        <div class="field">
+          <label for="trim-end">Selesai</label>
+          <input id="trim-end" class="mono" type="text" value="${fmtDuration(end)}" placeholder="${
+            duration ? fmtDuration(duration) : '0:00'
+          }" />
+        </div>
+      </div>
+      <div class="trim-actions">
+        <button class="btn" type="button" data-action="trim-preview">${icon('play')} Preview potongan</button>
+        <button class="btn primary" type="button" data-action="trim-save">${icon('scissors')} Simpan potongan</button>
+        <button class="btn ghost" type="button" data-action="trim-reset" ${
+          job.trim ? '' : 'disabled'
+        }>${icon('x')} Pakai utuh</button>
+      </div>
+      <p class="hint">Format <span class="mono">mm:ss</span> atau <span class="mono">hh:mm:ss</span>. Potongan diterapkan saat upload; file asli tetap utuh.</p>
+    </div>
+  </section>`;
 }
 
 function renderThumbPanel(job) {
@@ -597,6 +651,7 @@ function renderJob(job) {
       </aside>
 
       <div class="stack">
+        ${renderVideoPanel(job)}
         ${renderThumbPanel(job)}
         ${renderDraft(job)}
         ${renderUpload(job)}
@@ -1111,6 +1166,78 @@ viewNew.addEventListener('click', async (event) => {
     } catch {
       toast('Clipboard tidak bisa dibaca. Tempel manual dengan Ctrl+V.', 'bad');
       $('#url-input')?.focus();
+    }
+    return;
+  }
+
+  if (action === 'trim-preview') {
+    if (!job) return;
+    const video = $('[data-trim-video]');
+    if (!video) return;
+    const duration = Number(job.meta?.duration) || video.duration || 0;
+    const start = parseClock($('#trim-start')?.value);
+    const end = parseClock($('#trim-end')?.value);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      toast('Format waktu pakai mm:ss atau hh:mm:ss', 'bad');
+      return;
+    }
+    if (end <= start) {
+      toast('Waktu selesai harus lebih besar dari waktu mulai', 'bad');
+      return;
+    }
+    if (duration > 0 && start >= duration) {
+      toast('Waktu mulai melebihi durasi video', 'bad');
+      return;
+    }
+    const stop = duration > 0 ? Math.min(end, duration) : end;
+    video.pause();
+    video.currentTime = Math.max(0, start);
+    video.play().catch(() => {});
+    video.ontimeupdate = () => {
+      if (video.currentTime >= stop) {
+        video.pause();
+        video.ontimeupdate = null;
+      }
+    };
+    toast(`Preview ${fmtDuration(start)}–${fmtDuration(stop)}`, 'ok');
+    return;
+  }
+
+  if (action === 'trim-save' || action === 'trim-reset') {
+    if (!job) return;
+    const isReset = action === 'trim-reset';
+    const duration = Number(job.meta?.duration) || 0;
+    const start = isReset ? 0 : parseClock($('#trim-start')?.value);
+    const end = isReset ? duration : parseClock($('#trim-end')?.value);
+    if (!isReset) {
+      if (!Number.isFinite(start) || !Number.isFinite(end)) {
+        toast('Format waktu pakai mm:ss atau hh:mm:ss', 'bad');
+        return;
+      }
+      if (end <= start) {
+        toast('Waktu selesai harus lebih besar dari waktu mulai', 'bad');
+        return;
+      }
+    }
+    const full = isReset || (start <= 0.2 && duration > 0 && end >= duration - 0.2);
+
+    button.disabled = true;
+    button.textContent = 'Menyimpan…';
+    try {
+      const { job: fresh } = await api(`/api/jobs/${job.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ trim: full ? null : { start, end } }),
+      });
+      state.renderedKey = '';
+      await applyJob(fresh);
+      toast(
+        full ? 'Video dipakai utuh' : `Potongan ${fmtDuration(start)}–${fmtDuration(end)} disimpan`,
+        'ok',
+      );
+    } catch (error) {
+      toast(error.message, 'bad');
+      button.disabled = false;
+      button.innerHTML = `${icon('scissors')} Simpan potongan`;
     }
     return;
   }

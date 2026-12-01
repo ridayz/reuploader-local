@@ -108,6 +108,7 @@ export function publicJob(job) {
     files: job.files
       ? {
           video: Boolean(job.files.video),
+          videoFile: job.files.video || null,
           videoSize: job.files.videoSize || 0,
           sourceThumb: Boolean(job.files.sourceThumb),
         }
