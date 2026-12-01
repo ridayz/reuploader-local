@@ -1845,9 +1845,12 @@ function renderSettings() {
               <div style="margin-left:auto;display:flex;gap:6px">
                 ${
                   auth.connected
-                    ? `<button class="icon-btn" type="button" data-action="refresh-channel" title="Muat ulang channel">${icon(
-                        'refresh',
-                      )}</button>
+                    ? `<a class="btn ghost sm" href="/api/auth/google" title="Minta ulang izin (mis. untuk mengubah visibilitas video)">${icon(
+                        'youtube',
+                      )} Perbarui izin</a>
+                       <button class="icon-btn" type="button" data-action="refresh-channel" title="Muat ulang channel">${icon(
+                         'refresh',
+                       )}</button>
                        <button class="btn danger sm" type="button" data-action="disconnect">Putuskan</button>`
                     : `<a class="btn primary sm" href="/api/auth/google" ${
                         configured ? '' : 'aria-disabled="true" style="pointer-events:none;opacity:.45"'
