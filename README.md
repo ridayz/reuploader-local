@@ -31,7 +31,7 @@ node scripts/check-client.mjs   # sintaks app.js + referensi id di HTML
 2. Buat kredensial **OAuth client ID** dengan tipe **Web application**.
 3. Daftarkan redirect URI persis: `http://127.0.0.1:4321/api/auth/callback`.
 4. Buka **Pengaturan**, isi Client ID dan Client secret, lalu simpan.
-5. Klik **Hubungkan**, pilih akun Google yang memiliki channel target, dan setujui scope `youtube.upload` serta `youtube.readonly`.
+5. Klik **Hubungkan**, pilih akun Google yang memiliki channel target, dan setujui scope `youtube.force-ssl` (mencakup upload, baca, dan ubah metadata seperti judul, deskripsi, serta visibilitas).
 6. Halaman akan kembali ke Pengaturan dengan status channel terhubung.
 
 Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.gitignore` dan tidak pernah dikirim ke browser selain status `connected`, nama channel, dan informasi apakah secret sudah diisi.

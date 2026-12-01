@@ -5,8 +5,8 @@ import { getConfig, saveConfig } from './config.mjs';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const SCOPES = [
-  'https://www.googleapis.com/auth/youtube.upload',
-  'https://www.googleapis.com/auth/youtube.readonly',
+  // force-ssl mencakup upload, baca, dan ubah metadata (judul/deskripsi/visibilitas).
+  'https://www.googleapis.com/auth/youtube.force-ssl',
 ];
 
 export function buildAuthUrl(state) {
