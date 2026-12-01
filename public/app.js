@@ -52,11 +52,15 @@ const state = {
   polling: false,
   busy: false,
   formTimer: null,
+  studioJobId: null,
 };
 
 const viewNew = $('#view-new');
 const viewHistory = $('#view-history');
 const viewSettings = $('#view-settings');
+const studio = $('#studio');
+const studioFrame = $('#studio-frame');
+const studioTitle = $('#studio-title');
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => {
@@ -443,6 +447,15 @@ function renderThumbPanel(job) {
     </div>
     <div class="panel-body">
       ${body}
+      <div class="thumb-actions">
+        <button class="btn primary" type="button" data-action="studio-open" ${
+          job.files ? '' : 'disabled'
+        }>${icon('type')} Buat thumbnail</button>
+        <button class="btn ghost" type="button" data-action="thumb-upload" ${
+          job.files ? '' : 'disabled'
+        }>${icon('upload')} Unggah gambar</button>
+        <input id="thumb-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+      </div>
       <div class="thumb-tools">
         <input type="text" id="thumb-text" data-thumb-text maxlength="80"
           value="${esc(state.thumbText || job.thumbText || '')}"
@@ -772,6 +785,56 @@ async function applyJob(job, { rebuild = true } = {}) {
   startPoll();
 }
 
+/* Studio thumbnail */
+
+function openStudio(job) {
+  if (!job) {
+    toast('Buka job dulu sebelum membuat thumbnail', 'bad');
+    return;
+  }
+  if (!studio || !studioFrame) return;
+
+  studioTitle.textContent = job.meta?.title || `Job ${job.id}`;
+  if (state.studioJobId !== job.id) {
+    state.studioJobId = job.id;
+    studioFrame.src = `/thumb-text.html?embed=1&job=${encodeURIComponent(job.id)}`;
+  }
+  studio.hidden = false;
+  studio.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('studio-open');
+  studioFrame.focus?.();
+}
+
+function closeStudio() {
+  if (!studio) return;
+  studio.hidden = true;
+  studio.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('studio-open');
+}
+
+async function receiveStudioThumbnail(data) {
+  const jobId = data?.jobId || state.studioJobId;
+  if (!jobId || !data?.dataUrl) return;
+  const current = state.job?.id === jobId ? state.job : null;
+  if (!current) {
+    toast('Job studio tidak aktif lagi. Buka job lalu coba lagi.', 'bad');
+    return;
+  }
+  try {
+    const { job: fresh } = await api(`/api/jobs/${jobId}/thumbnail`, {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl: data.dataUrl }),
+    });
+    state.selectedVariant = fresh.selectedVariant;
+    state.renderedKey = '';
+    await applyJob(fresh);
+    closeStudio();
+    toast('Thumbnail dari studio sudah dipasang', 'ok');
+  } catch (error) {
+    toast(error.message, 'bad');
+  }
+}
+
 function startPoll() {
   clearInterval(state.poll);
   state.poll = null;
@@ -797,13 +860,10 @@ function startPoll() {
 async function openJob(id) {
   try {
     const { job } = await api(`/api/jobs/${id}`);
-    state.draftJobId = null;
-    state.job = job;
     state.renderedKey = '';
+    await applyJob(job);
     if (location.hash !== '#/new') {
       location.hash = '#/new';
-    } else {
-      renderNew();
     }
     startPoll();
   } catch (error) {
@@ -877,6 +937,9 @@ function renderHistory() {
         </div>
         <div class="cell-meta cell-date mono">${fmtDate(job.createdAt)}</div>
         <div class="cell-actions">
+          <button class="icon-btn small" type="button" data-open="${job.id}" title="Buka editor">${icon(
+            'type',
+          )}</button>
           <button class="icon-btn small" type="button" data-delete="${job.id}" title="Hapus">${icon(
             'trash',
           )}</button>
@@ -1189,6 +1252,16 @@ viewNew.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'studio-open') {
+    openStudio(job);
+    return;
+  }
+
+  if (action === 'thumb-upload') {
+    $('#thumb-file')?.click();
+    return;
+  }
+
   if (action === 'trim-preview') {
     if (!job) return;
     const video = $('[data-trim-video]');
@@ -1386,6 +1459,35 @@ viewNew.addEventListener('input', (event) => {
 
 viewNew.addEventListener('change', (event) => {
   const target = event.target;
+
+  if (target.id === 'thumb-file') {
+    const file = target.files && target.files[0];
+    target.value = '';
+    if (!file || !state.job) return;
+    if (file.size > 8 * 1024 * 1024) {
+      toast('Gambar maksimal 8 MB', 'bad');
+      return;
+    }
+    const jobId = state.job.id;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const { job: fresh } = await api(`/api/jobs/${jobId}/thumbnail`, {
+          method: 'POST',
+          body: JSON.stringify({ dataUrl: reader.result }),
+        });
+        state.selectedVariant = fresh.selectedVariant;
+        state.renderedKey = '';
+        await applyJob(fresh);
+        toast('Gambar thumbnail dipasang', 'ok');
+      } catch (error) {
+        toast(error.message, 'bad');
+      }
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+
   if (target.dataset.field === 'madeForKids') {
     if (!state.draft) state.draft = {};
     state.draft.madeForKids = target.checked;
@@ -1546,6 +1648,26 @@ $('#theme-toggle').addEventListener('click', () => {
 
 window.addEventListener('hashchange', route);
 
+/* Studio thumbnail: tutup, klik luar, dan pesan dari iframe */
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && studio && !studio.hidden) closeStudio();
+});
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-action="studio-close"]')) closeStudio();
+});
+
+studio?.addEventListener('click', (event) => {
+  if (event.target === studio) closeStudio();
+});
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== location.origin) return;
+  const data = event.data || {};
+  if (data.type === 'reuploader:thumbnail') receiveStudioThumbnail(data);
+});
+
 async function refreshHealth({ silent = true } = {}) {
   try {
     const data = await api('/api/health');
@@ -1580,17 +1702,26 @@ async function boot() {
     history.replaceState({}, '', location.pathname + location.hash);
   }
 
-  try {
-    const [configData, jobsData] = await Promise.all([api('/api/config'), api('/api/jobs')]);
-    state.config = configData.config;
-    state.tools = configData.tools;
-    state.storage = configData.storage;
-    state.jobs = jobsData.jobs || [];
-    updateShell();
-    route();
-  } catch (error) {
-    toast(error.message, 'bad');
-  }
+  const jobsTask = api('/api/jobs')
+    .then((jobsData) => {
+      state.jobs = jobsData.jobs || [];
+      updateShell();
+      if (state.view === 'history') renderHistory();
+    })
+    .catch((error) => toast(error.message, 'bad'));
+
+  const configTask = api('/api/config')
+    .then((configData) => {
+      state.config = configData.config;
+      state.tools = configData.tools;
+      state.storage = configData.storage;
+      updateShell();
+      if (state.view === 'settings') renderSettings();
+    })
+    .catch((error) => toast(error.message, 'bad'));
+
+  await Promise.all([jobsTask, configTask]);
+  route();
 
   if (connected) toast('Channel YouTube terhubung', 'ok');
   if (authError) toast(`Koneksi gagal: ${authError}`, 'bad');

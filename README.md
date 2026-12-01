@@ -42,9 +42,11 @@ Token disimpan hanya di `data/config.json` di mesin ini. File tersebut masuk `.g
 1. Di halaman **Upload baru**, tempel link YouTube (`watch`, `youtu.be`, `/shorts`, `/live`) lalu klik **Proses**. Tombol **Tempel** hanya mengambil link YouTube dari clipboard; teks lain seperti nama atau catatan diabaikan.
 2. Tunggu tahap metadata → unduh → thumbnail. Progres bisa dipantau langsung.
 3. Di panel **Video**, putar pratinjau hasil unduhan. Isi **Mulai** dan **Selesai** (format `mm:ss` atau `hh:mm:ss`), klik **Preview potongan** untuk memutar hanya rentang itu, lalu **Simpan potongan**. Klik **Pakai utuh** untuk membatalkan potongan.
-4. Di panel **Thumbnail**, pilih salah satu varian atau unggah gambar sendiri. Kolom teks singkat bisa dipakai untuk mengubah judul pada thumbnail lalu **Terapkan**.
+4. Di panel **Thumbnail**, klik **Buat thumbnail** untuk membuka studio teks langsung di dalam aplikasi (frame bersih job sudah terpilih), atau **Unggah gambar** untuk memakai file sendiri. Kolom teks singkat tetap bisa dipakai untuk mengubah judul pada varian lalu **Terapkan**.
 5. Periksa judul, deskripsi, tag, privasi, dan kategori di panel **Detail video**.
 6. Centang pernyataan hak unggah, lalu klik **Upload ke YouTube**.
+
+Job lama tetap bisa dibuka dari **Riwayat**: klik baris atau ikon pensil di kolom aksi. Judul, deskripsi, tag, thumbnail, dan titik potong bisa diubah lagi; upload hanya aktif untuk job berstatus **Siap**.
 
 Thumbnail yang tersedia:
 
@@ -55,6 +57,7 @@ Thumbnail yang tersedia:
 | Frame | Frame video lain, Anton, judul di bawah |
 | Duotone | Hitam putih kontras, Anton, judul tebal |
 | Bersih | Frame penuh, Anton, tipografi lebih ringan |
+| Gambar sendiri | Hasil studio teks di dalam aplikasi, atau unggahan sendiri (1920×1080) |
 
 Pilihan **Asli** memakai `source-thumb.jpg` apa adanya, jadi bentuknya sama dengan thumbnail sumber dan berisiko dianggap duplikat. Empat varian lain diambil dari frame video dan diberi skor beda. Teks varian memakai font Anton dengan outer stroke putih, outline hitam, dan gradient; warnanya otomatis mengikuti palet kuning → putih → cyan, dan kata kunci mendapat warna kontras. Skor "beda" adalah perpaduan perbedaan struktur (hash 16×16) dan warna rata-rata terhadap thumbnail sumber. Custom thumbnail menampilkan label "gambar sendiri".
 
@@ -73,18 +76,20 @@ Panel **Video** muncul setelah unduhan selesai dan bisa dipakai tanpa memakai ku
 
 ## Generator teks thumbnail
 
-Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.html> di tab baru, jadi job yang sedang berjalan tidak terganggu.
+Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.html> di tab baru, jadi job yang sedang berjalan tidak terganggu. Di dalam workspace job, tombol **Buat thumbnail** membuka mesin yang sama sebagai **studio** tanpa meninggalkan aplikasi.
 
 - Tiga baris teks (kuning, putih, cyan) dengan pratinjau SVG langsung.
 - Empat gaya font: Luckiest Guy, Titan One, Lilita One, Bangers.
 - Slider kemiringan (skew), ukuran teks, plus **Geser Kiri/Kanan** dan **Geser Atas/Bawah** untuk menaruh teks di posisi mana pun. Posisi ini ikut terbawa ke hasil export. Preset contoh cepat tetap tersedia.
 - Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
-- Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama).
+- Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama). Di studio, hanya frame job yang sedang dibuka yang ditampilkan dan frame pertama langsung terpasang.
 - Slider **Redupkan latar (opsional)** mulai dari 0% supaya gambar tetap terang; naikkan hanya kalau teks perlu kontras tambahan.
 - Tombol export otomatis jadi **Export JPG** saat ada foto (JPG 1920×1080, teks sudah menempel). Tanpa foto, tombol tetap **Export PNG** untuk PNG transparan 1920×1080.
+- Di studio ada tombol **Pakai sebagai thumbnail**: JPG 1920×1080 langsung dipasang ke job sebagai varian **gambar sendiri**, tanpa mengunduh lalu mengunggah ulang.
+- Pengaturan studio (teks, font, slider, frame) disimpan per job di browser. Menutup studio atau pindah menu tidak menghilangkan editor; membuka job yang sama lagi akan memulihkan susunan terakhir.
 - Kotak kode menyediakan SVG + CSS untuk disalin.
 
-Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. JPG hasil komposit belum otomatis masuk ke job; pasang lewat panel **Thumbnail → unggah gambar sendiri**, atau integrasikan nanti ke `setCustomThumbnail`.
+Halaman ini memakai CDN (Tailwind, Google Fonts, Lucide), jadi butuh koneksi internet saat dibuka. Kalau offline, gaya dan ikon bisa tidak muncul. Di studio, hasil komposit langsung dipasang ke job lewat `setCustomThumbnail`; halaman generator mandiri tetap bisa mengunduh JPG/PNG.
 
 Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan terakhir disimpan di browser (localStorage), jadi tetap sama saat halaman dibuka lagi.
 
@@ -92,7 +97,7 @@ Pilihan tema terang dan gelap ada di tombol pill pojok kanan header. Pilihan ter
 
 - `data/config.json` — OAuth client, token, dan default upload (rahasia; jangan dibagikan).
 - `data/jobs.json` — indeks seluruh job.
-- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, dan empat varian thumbnail. Pilihan **Asli** memakai `source-thumb.jpg` langsung. Saat upload dengan potongan, `upload-trim.mp4` hanya ada sementara lalu dihapus.
+- `data/jobs/<id>/` — video sumber, tiga frame, thumbnail sumber, empat varian thumbnail, dan `thumb-custom.jpg` bila memakai studio/gambar sendiri. Pilihan **Asli** memakai `source-thumb.jpg` langsung. Saat upload dengan potongan, `upload-trim.mp4` hanya ada sementara lalu dihapus.
 - `bin/yt-dlp.exe` — biner yt-dlp yang diunduh oleh `npm run setup`.
 - `assets/fonts/Anton-Regular.ttf` — font thumbnail; lisensi OFL ada di folder yang sama.
 

@@ -985,6 +985,68 @@
                 padding: 16px;
             }
         }
+
+        /* Mode embed: dipakai di Studio dalam aplikasi ReUploader */
+        html[data-embed="1"] .app-header {
+            display: none;
+        }
+        html[data-embed="1"] body {
+            padding-bottom: 74px;
+        }
+        html[data-embed="1"] .app-main {
+            padding-top: 18px;
+        }
+        .embed-bar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 60;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-top: 1px solid var(--line-soft);
+            background: color-mix(in srgb, var(--surface) 94%, transparent);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 -10px 30px -20px rgba(15, 23, 42, 0.4);
+        }
+        html[data-embed="1"] .embed-bar {
+            display: flex;
+        }
+        .embed-job {
+            flex: 1;
+            min-width: 0;
+        }
+        .embed-kicker {
+            display: block;
+            color: var(--text-3);
+            font-family: var(--font-mono, ui-monospace, monospace);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .embed-job strong {
+            display: block;
+            overflow: hidden;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .embed-bar .btn {
+            flex: 0 0 auto;
+        }
+        @media (max-width: 560px) {
+            .embed-job {
+                display: none;
+            }
+            .embed-bar .btn {
+                flex: 1;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1330,6 +1392,22 @@
         </div>
     </main>
 
+    <!-- Bar aksi khusus saat dibuka sebagai Studio di dalam aplikasi -->
+    <div id="embedBar" class="embed-bar" hidden>
+        <div class="embed-job">
+            <span class="embed-kicker">Langkah terakhir</span>
+            <strong>Tekan "Pakai sebagai thumbnail" untuk memasang ke job</strong>
+        </div>
+        <button id="btnDownloadJpg" type="button" class="btn btn-ghost">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh</span>
+        </button>
+        <button id="btnUseThumbnail" type="button" class="btn btn-primary">
+            <i data-lucide="check" class="w-4 h-4 stroke-[2.5]"></i>
+            <span>Pakai sebagai thumbnail</span>
+        </button>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2.5">
@@ -1376,6 +1454,16 @@
         const exportLabel = btnDownloadPng.querySelector('span');
         const btnReset = document.getElementById('btnReset');
 
+        // Mode embed (Studio di dalam ReUploader)
+        const query = new URLSearchParams(location.search);
+        const isEmbed = query.get('embed') === '1';
+        const embedJobId = (query.get('job') || '').trim();
+        const embedBar = document.getElementById('embedBar');
+        const btnUseThumbnail = document.getElementById('btnUseThumbnail');
+        const btnDownloadJpg = document.getElementById('btnDownloadJpg');
+        document.documentElement.dataset.embed = isEmbed ? '1' : '0';
+        if (isEmbed && embedBar) embedBar.hidden = false;
+
         // Kontrol gambar latar (komposit teks di atas foto)
         const photoPreview = document.getElementById('photoPreview');
         const photoScrim = document.getElementById('photoScrim');
@@ -1389,7 +1477,7 @@
         const photoBadge = document.getElementById('photoBadge');
 
         // State foto: satu-satunya sumber untuk preview & export
-        window.thumbPhoto = { ready: false, image: null, url: '', name: '', dim: 0 };
+        window.thumbPhoto = { ready: false, pending: false, image: null, url: '', name: '', dim: 0 };
 
         const toast = document.getElementById('toast');
         const toastMessage = document.getElementById('toastMessage');
@@ -1431,7 +1519,7 @@
             oceanDecor.style.display = !window.thumbPhoto.ready && isOcean ? 'block' : 'none';
         }
 
-        function setPhoto(image, url, name) {
+        function setPhoto(image, url, name, silent = false) {
             const state = window.thumbPhoto;
             if (state.url && state.url.startsWith('blob:') && state.url !== url) {
                 URL.revokeObjectURL(state.url);
@@ -1441,6 +1529,8 @@
             state.image = image;
             state.url = url;
             state.name = name || 'Gambar latar';
+            state.pending = false;
+            state.savedUrl = url.startsWith('blob:') ? '' : url;
 
             photoPreview.src = url;
             photoPreview.style.display = 'block';
@@ -1453,7 +1543,8 @@
 
             syncPhotoScrim();
             syncOceanDecor();
-            showToast('Gambar latar siap. Teks ditempel di atasnya.');
+            saveStudioState();
+            if (!silent) showToast('Gambar latar siap. Teks ditempel di atasnya.');
         }
 
         function clearPhoto(silent = false) {
@@ -1466,6 +1557,8 @@
             state.image = null;
             state.url = '';
             state.name = '';
+            state.pending = false;
+            state.savedUrl = '';
 
             photoPreview.removeAttribute('src');
             photoPreview.style.display = 'none';
@@ -1482,14 +1575,16 @@
             if (!silent) showToast('Gambar latar dihapus. Export kembali ke PNG transparan.');
         }
 
-        function loadPhotoFromUrl(url, name) {
-            photoStatus.textContent = 'Memuat gambar…';
+        function loadPhotoFromUrl(url, name, silent = false) {
+            if (!silent) photoStatus.textContent = 'Memuat gambar…';
+            window.thumbPhoto.pending = true;
             const image = new Image();
             image.crossOrigin = 'anonymous';
-            image.onload = () => setPhoto(image, url, name);
+            image.onload = () => setPhoto(image, url, name, silent);
             image.onerror = () => {
+                window.thumbPhoto.pending = false;
                 photoStatus.textContent = 'Gagal memuat gambar. Coba file lain.';
-                showToast('Gagal memuat gambar latar.');
+                if (!silent) showToast('Gagal memuat gambar latar.');
             };
             image.src = url;
         }
@@ -1504,14 +1599,85 @@
             ctx.drawImage(image, (width - dw) / 2, (height - dh) / 2, dw, dh);
         }
 
+        // ==========================================================================
+        // SIMPAN / MUAT PENGATURAN EDITOR
+        // Disimpan per job supaya tidak hilang saat pindah menu atau menutup studio.
+        // ==========================================================================
+        function studioStateKey() {
+            return embedJobId ? `thumbtext-job:${embedJobId}` : 'thumbtext:draft';
+        }
+
+        function saveStudioState() {
+            try {
+                const photo = window.thumbPhoto;
+                const payload = {
+                    lines: [inputLine1.value, inputLine2.value, inputLine3.value],
+                    connector: toggleSmartConnector.checked,
+                    font: fontSelect.value,
+                    skew: skewSlider.value,
+                    scale: scaleSlider.value,
+                    posX: posXSlider.value,
+                    posY: posYSlider.value,
+                    dim: dimSlider.value,
+                    photo: photo.ready && photo.url && !photo.url.startsWith('blob:')
+                        ? { url: photo.url, name: photo.name }
+                        : null,
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(studioStateKey(), JSON.stringify(payload));
+            } catch (err) {
+                // localStorage penuh atau diblokir: editor tetap jalan
+            }
+        }
+
+        function restoreStudioState() {
+            let saved = null;
+            try {
+                saved = JSON.parse(localStorage.getItem(studioStateKey()) || 'null');
+            } catch (err) {
+                saved = null;
+            }
+            if (!saved) return false;
+
+            if (Array.isArray(saved.lines)) {
+                if (typeof saved.lines[0] === 'string') inputLine1.value = saved.lines[0];
+                if (typeof saved.lines[1] === 'string') inputLine2.value = saved.lines[1];
+                if (typeof saved.lines[2] === 'string') inputLine3.value = saved.lines[2];
+            }
+            if (typeof saved.connector === 'boolean') toggleSmartConnector.checked = saved.connector;
+            if (saved.font) {
+                fontSelect.value = saved.font;
+                document.documentElement.style.setProperty('--thumb-font', saved.font);
+            }
+
+            const restoreSlider = (el, value, label, suffix) => {
+                if (value == null || value === '') return;
+                el.value = value;
+                if (label) label.textContent = `${value}${suffix}`;
+            };
+            restoreSlider(skewSlider, saved.skew, skewVal, '°');
+            restoreSlider(scaleSlider, saved.scale, scaleVal, '%');
+            restoreSlider(posXSlider, saved.posX, posXVal, ' px');
+            restoreSlider(posYSlider, saved.posY, posYVal, ' px');
+            restoreSlider(dimSlider, saved.dim, dimVal, '%');
+
+            if (saved.photo && saved.photo.url) {
+                window.thumbPhoto.savedUrl = saved.photo.url;
+                loadPhotoFromUrl(saved.photo.url, saved.photo.name || 'Gambar job', true);
+            }
+            return true;
+        }
+
         async function loadJobPhotoOptions() {
             try {
                 const response = await fetch('/api/jobs');
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
-                const jobs = (data.jobs || []).filter((job) => job && job.id);
+                const jobs = (data.jobs || []).filter((job) => job && job.id && (!embedJobId || job.id === embedJobId));
 
-                jobPhotoSelect.innerHTML = '<option value="">Pilih gambar dari job…</option>';
+                jobPhotoSelect.innerHTML = embedJobId
+                    ? '<option value="">Pilih frame job ini…</option>'
+                    : '<option value="">Pilih gambar dari job…</option>';
                 let total = 0;
 
                 jobs.forEach((job) => {
@@ -1538,6 +1704,26 @@
 
                 if (!total) {
                     jobPhotoSelect.innerHTML = '<option value="">Belum ada job dengan gambar</option>';
+                }
+
+                // Kembalikan pilihan dropdown ke foto yang sedang aktif
+                const activeUrl = window.thumbPhoto.url || window.thumbPhoto.savedUrl || '';
+                if (activeUrl) {
+                    const activeOption = Array.from(jobPhotoSelect.options).find(
+                        (option) => option.value === activeUrl
+                    );
+                    if (activeOption) jobPhotoSelect.value = activeOption.value;
+                }
+
+                // Studio: langsung pasang frame bersih pertama supaya preview tidak kosong.
+                if (embedJobId) {
+                    if (!window.thumbPhoto.ready && !window.thumbPhoto.pending) {
+                        const first = Array.from(jobPhotoSelect.options).find((option) => option.value);
+                        if (first) {
+                            jobPhotoSelect.value = first.value;
+                            loadPhotoFromUrl(first.value, first.textContent, true);
+                        }
+                    }
                 }
             } catch (err) {
                 console.error(err);
@@ -1877,8 +2063,7 @@
         // ==========================================================================
         // NATIVE HTML5 CANVAS PNG EXPORTER (100% Tajam & Transparan Tanpa Artefak)
         // ==========================================================================
-        btnDownloadPng.addEventListener('click', async () => {
-            try {
+        async function renderThumbnailCanvas() {
                 await document.fonts.ready;
 
                 const canvas = document.createElement('canvas');
@@ -1900,8 +2085,7 @@
                 ].filter(l => l.text.length > 0);
 
                 if (lines.length === 0) {
-                    showToast('Ketik teks dulu sebelum download!');
-                    return;
+                    throw new Error('Ketik teks dulu sebelum membuat thumbnail');
                 }
 
                 // Helper menggambar 1 baris ber-token dengan layer stiker putih, shadow 3D hitam, dan gradasi
@@ -2011,28 +2195,75 @@
 
                 ctx.restore();
 
-                // Trigger Download: JPG saat ada foto latar, PNG transparan saat tanpa foto
-                const link = document.createElement('a');
-                const stamp = Date.now();
-                if (hasPhoto) {
-                    link.download = `thumbnail-jpg-${stamp}.jpg`;
-                    link.href = canvas.toDataURL('image/jpeg', 0.92);
-                } else {
-                    link.download = `thumbnail-text-${stamp}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                }
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
+                return { canvas, hasPhoto };
+        }
 
+        function downloadCanvas(canvas, hasPhoto) {
+            const link = document.createElement('a');
+            const stamp = Date.now();
+            if (hasPhoto) {
+                link.download = `thumbnail-jpg-${stamp}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.92);
+            } else {
+                link.download = `thumbnail-text-${stamp}.png`;
+                link.href = canvas.toDataURL('image/png');
+            }
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        btnDownloadPng.addEventListener('click', async () => {
+            try {
+                const { canvas, hasPhoto } = await renderThumbnailCanvas();
+                downloadCanvas(canvas, hasPhoto);
                 showToast(hasPhoto ? 'JPG 1920×1080 berhasil didownload!' : 'PNG Transparan berhasil didownload!');
             } catch (err) {
                 console.error(err);
-                showToast('Terjadi kesalahan saat merender PNG.');
+                showToast(err.message || 'Terjadi kesalahan saat merender thumbnail.');
             }
         });
 
+        btnDownloadJpg?.addEventListener('click', async () => {
+            try {
+                const { canvas, hasPhoto } = await renderThumbnailCanvas();
+                downloadCanvas(canvas, hasPhoto);
+                showToast(hasPhoto ? 'JPG berhasil didownload' : 'PNG transparan berhasil didownload');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || 'Gagal mengunduh thumbnail');
+            }
+        });
+
+        btnUseThumbnail?.addEventListener('click', async () => {
+            if (!isEmbed || !embedJobId) return;
+            const label = btnUseThumbnail.querySelector('span');
+            btnUseThumbnail.disabled = true;
+            if (label) label.textContent = 'Menyiapkan…';
+            try {
+                const { canvas, hasPhoto } = await renderThumbnailCanvas();
+                if (!hasPhoto) throw new Error('Pilih frame bersih dulu supaya thumbnail punya gambar');
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                window.parent.postMessage(
+                    { type: 'reuploader:thumbnail', jobId: embedJobId, dataUrl },
+                    location.origin
+                );
+                showToast('Thumbnail dikirim. Aplikasi sedang memasangnya…');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || 'Gagal membuat thumbnail');
+            } finally {
+                btnUseThumbnail.disabled = false;
+                if (label) label.textContent = 'Pakai sebagai thumbnail';
+            }
+        });
+
+        // Simpan setiap perubahan supaya editor tidak hilang saat pindah menu
+        document.addEventListener('input', saveStudioState);
+        document.addEventListener('change', saveStudioState);
+
         // Render awal saat halaman dibuka
+        restoreStudioState();
         renderThumbnailText();
         loadJobPhotoOptions();
         syncPhotoScrim();

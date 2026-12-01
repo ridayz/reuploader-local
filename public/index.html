@@ -185,6 +185,21 @@
       </div>
     </div>
 
+    <div class="studio" id="studio" hidden aria-hidden="true">
+      <div class="studio-shell" role="dialog" aria-modal="true" aria-labelledby="studio-title">
+        <header class="studio-head">
+          <div class="studio-heading">
+            <span class="mono">Studio thumbnail</span>
+            <strong id="studio-title">—</strong>
+          </div>
+          <button class="icon-btn" type="button" data-action="studio-close" aria-label="Tutup studio">
+            <svg class="icon"><use href="#i-x" /></svg>
+          </button>
+        </header>
+        <iframe id="studio-frame" class="studio-frame" title="Studio thumbnail" src="about:blank"></iframe>
+      </div>
+    </div>
+
     <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
     <script type="module" src="/app.js"></script>
