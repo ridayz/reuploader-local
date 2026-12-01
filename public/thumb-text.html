@@ -1280,10 +1280,10 @@
 
                         <div class="slider-box">
                             <div class="slider-row">
-                                <span>Redupkan latar</span>
-                                <span id="dimVal" class="slider-value">25%</span>
+                                <span>Redupkan latar (opsional)</span>
+                                <span id="dimVal" class="slider-value">0%</span>
                             </div>
-                            <input type="range" id="dimSlider" min="0" max="80" value="25">
+                            <input type="range" id="dimSlider" min="0" max="80" value="0">
                         </div>
                     </div>
 
@@ -1367,7 +1367,7 @@
         const photoBadge = document.getElementById('photoBadge');
 
         // State foto: satu-satunya sumber untuk preview & export
-        window.thumbPhoto = { ready: false, image: null, url: '', name: '', dim: 25 };
+        window.thumbPhoto = { ready: false, image: null, url: '', name: '', dim: 0 };
 
         const toast = document.getElementById('toast');
         const toastMessage = document.getElementById('toastMessage');
@@ -1808,7 +1808,7 @@
             skewVal.textContent = '-5°';
             scaleSlider.value = 100;
             scaleVal.textContent = '100%';
-            dimSlider.value = 25;
+            dimSlider.value = 0;
             clearPhoto(true);
             syncPhotoScrim();
             renderThumbnailText();

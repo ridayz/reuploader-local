@@ -68,7 +68,7 @@ Menu **Generator teks** di sidebar membuka <http://127.0.0.1:4321/thumb-text.htm
 - Slider kemiringan (skew) dan ukuran teks, plus preset contoh cepat.
 - Kata sambung seperti `DAN`, `DI`, `KE`, `VS`, `&` di baris ketiga otomatis jadi putih kecil.
 - Panel **Gambar Latar** menempelkan teks final langsung ke foto: unggah gambar sendiri, atau pilih **frame bersih** dari job ReUploader (frame video tanpa teks thumbnail lama).
-- Slider **Redupkan latar** mengatur scrim gelap di belakang teks.
+- Slider **Redupkan latar (opsional)** mulai dari 0% supaya gambar tetap terang; naikkan hanya kalau teks perlu kontras tambahan.
 - Tombol export otomatis jadi **Export JPG** saat ada foto (JPG 1920×1080, teks sudah menempel). Tanpa foto, tombol tetap **Export PNG** untuk PNG transparan 1920×1080.
 - Kotak kode menyediakan SVG + CSS untuk disalin.
 
