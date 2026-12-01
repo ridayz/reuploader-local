@@ -262,6 +262,12 @@ export async function setThumbnail(videoId, filePath) {
   );
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    // 403 youtube.thumbnail = channel belum lolos verifikasi nomor HP.
+    if (res.status === 403 && data?.error?.errors?.[0]?.reason === 'forbidden') {
+      throw new Error(
+        'Channel belum diverifikasi untuk thumbnail kustom. Verifikasi nomor HP di youtube.com/verify, lalu klik "Pasang Thumbnail" lagi.',
+      );
+    }
     throw new Error(apiError(data, `Gagal memasang thumbnail (HTTP ${res.status})`));
   }
   return true;

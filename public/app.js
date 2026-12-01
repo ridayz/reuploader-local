@@ -1672,6 +1672,15 @@ function trimSummary(job) {
   )}`;
 }
 
+function historyTitle(job) {
+  return job.draft?.title || job.meta?.title || job.url || 'Tanpa judul';
+}
+
+function historySub(job) {
+  if (job.upload?.videoId) return `YouTube · ${job.upload.videoId}`;
+  return job.meta?.channel || '';
+}
+
 function historyActions(job, mobile = false) {
   const uploaded = job.status === 'done' && job.upload?.videoId;
   return `
@@ -1686,6 +1695,13 @@ function historyActions(job, mobile = false) {
         ? `<a class="btn ghost sm" href="${esc(
             job.upload.url || `https://www.youtube.com/watch?v=${job.upload.videoId}`,
           )}" target="_blank" rel="noreferrer" title="Buka di YouTube">${icon('external')}</a>`
+        : ''
+    }
+    ${
+      uploaded && !job.upload.thumbSet
+        ? `<button class="btn ${mobile ? 'grow' : ''}" type="button" data-push-thumb="${job.id}" title="Pasang thumbnail ke video yang sudah terunggah">${icon(
+            'image',
+          )} Pasang Thumbnail</button>`
         : ''
     }
     <button class="icon-btn small" type="button" data-delete="${job.id}" title="Hapus job">${icon(
@@ -1708,8 +1724,8 @@ function renderHistory() {
               : `<span class="ph">${icon('image')}</span>`
           }
           <div style="min-width:0">
-            <div class="history-title">${esc(meta.title || job.url || 'Tanpa judul')}</div>
-            <div class="history-sub">${esc(meta.channel || '')} · <span class="mono">${fmtDuration(
+            <div class="history-title">${esc(historyTitle(job))}</div>
+            <div class="history-sub">${esc(historySub(job))} · <span class="mono">${fmtDuration(
               meta.duration || 0,
             )}</span></div>
           </div>
@@ -1736,8 +1752,8 @@ function renderHistory() {
               : `<span class="ph">${icon('image')}</span>`
           }
           <div class="history-card-info">
-            <strong>${esc(meta.title || job.url || 'Tanpa judul')}</strong>
-            <span>${esc(meta.channel || '')}</span>
+            <strong>${esc(historyTitle(job))}</strong>
+            <span>${esc(historySub(job))}</span>
             <span class="mono">${esc(trimSummary(job))}</span>
             <span class="status" data-status="${job.status}"><span class="dot" data-state="${dotFor(
               job,
@@ -2506,6 +2522,31 @@ viewHistory.addEventListener('click', async (event) => {
   const editDesc = event.target.closest('[data-edit-desc]');
   if (editDesc) {
     openJob(editDesc.dataset.editDesc, 'publish');
+    return;
+  }
+
+  const pushThumb = event.target.closest('[data-push-thumb]');
+  if (pushThumb) {
+    const id = pushThumb.dataset.pushThumb;
+    pushThumb.disabled = true;
+    pushThumb.textContent = 'Mengunggah…';
+    try {
+      const { job } = await api(`/api/jobs/${id}/push-thumbnail`, { method: 'POST' });
+      const index = state.jobs.findIndex((item) => item.id === id);
+      if (index >= 0) state.jobs[index] = job;
+      renderHistory();
+      toast('Thumbnail terpasang di YouTube', 'ok');
+    } catch (error) {
+      toast(error.message, 'bad');
+      try {
+        const { job } = await api(`/api/jobs/${id}`);
+        const index = state.jobs.findIndex((item) => item.id === id);
+        if (index >= 0) state.jobs[index] = job;
+        renderHistory();
+      } catch {
+        // ignore
+      }
+    }
     return;
   }
 

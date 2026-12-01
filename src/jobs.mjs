@@ -597,6 +597,36 @@ export async function uploadJob(id, payload) {
   return publicJob(job);
 }
 
+// Pasang ulang thumbnail ke video yang sudah terunggah, tanpa upload ulang video.
+export async function pushThumbnail(id) {
+  const job = jobs.get(id);
+  if (!job) throw new Error('Job tidak ditemukan');
+  const videoId = job.upload?.videoId;
+  if (!videoId) throw new Error('Video belum terunggah');
+  if (job.status === 'uploading') throw new Error('Upload sedang berjalan');
+
+  const variant =
+    job.variants.find((v) => v.id === job.selectedVariant) || job.variants.find((v) => v.id === 'custom');
+  if (!variant) throw new Error('Thumbnail belum dipilih');
+  const filePath = path.join(jobDir(id), safeName(variant.file));
+  if (!fs.existsSync(filePath)) throw new Error('File thumbnail hilang dari disk');
+
+  try {
+    await setThumbnail(videoId, filePath);
+    job.upload.thumbSet = true;
+    job.upload.thumbError = null;
+  } catch (error) {
+    job.upload.thumbSet = false;
+    job.upload.thumbError = String(error.message || error).slice(0, 500);
+    touch(job);
+    throw error;
+  }
+
+  job.message = 'Thumbnail terpasang';
+  touch(job);
+  return publicJob(job);
+}
+
 export function cancelJob(id) {
   const controller = controllers.get(id);
   if (controller) controller.abort();

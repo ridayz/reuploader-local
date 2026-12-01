@@ -45,7 +45,7 @@ Tiga tab di header: **Workspace**, **Publish YT**, dan **History Upload** (plus 
 3. **Thumbnail Composer** — pilih latar dari **Thumbnail asli**, **Galeri frame** (termasuk hasil capture/upload foto), atau **Upload foto**. Atur slider **Zoom latar**, **Brightness**, dan **Vignette**. Tombol **Buka Studio Teks** membuka mesin teks; tombol download di kartu ini juga mengarah ke studio karena hanya di sana teks dirender.
 4. **Studio teks** — tulis tiga baris (kuning, putih, cyan), pilih font, atur kemiringan/ukuran, lalu **geser kotak teks** di kanvas atau tarik **4 sudut** untuk skala. Slider **Geser Kiri/Kanan** dan **Geser Atas/Bawah** tetap sinkron dengan kotak. Studio memuat frame job yang sedang dibuka, menyimpan pengaturan per job di browser, dan menyediakan **Download Full Thumbnail** (PNG 1920×1080) serta **Download Teks Transparan** (PNG 1920×1080, teks saja). Tombol **Pakai sebagai thumbnail** langsung memasang hasilnya ke job.
 5. **Publish YT** — judul otomatis mengikuti teks thumbnail (bisa **Sinkron dari teks thumbnail** kapan saja), **Generate Deskripsi Bersih** membuat deskripsi tanpa credit/watermark/link, tag dikelola sebagai chip, dan visibilitas bisa **Public / Unlisted / Private**. Centang pernyataan hak unggah lalu **Publish ke YouTube**.
-6. **History Upload** — di desktop berupa tabel, di layar kecil berubah jadi kartu. Setiap baris punya **Edit Potong & Thumbnail** (membuka workspace job) dan **Edit Deskripsi** (langsung ke Publish). Thumbnail, durasi potong, titik IN/OUT, teks, dan posisi bisa diedit ulang.
+6. **History Upload** — di desktop berupa tabel, di layar kecil berubah jadi kartu. Judul yang tampil adalah judul publish (bukan judul video sumber). Setiap baris punya **Edit Potong & Thumbnail** (membuka workspace job) dan **Edit Deskripsi** (langsung ke Publish). Kalau video sudah terunggah tetapi thumbnail kustomnya gagal, muncul tombol **Pasang Thumbnail** yang memasang ulang tanpa upload ulang video. Thumbnail, durasi potong, titik IN/OUT, teks, dan posisi bisa diedit ulang.
 
 ## Generator teks thumbnail
 
@@ -127,6 +127,6 @@ Alat ini netral: tanggung jawab atas hak cipta, lisensi, dan kepatuhan terhadap 
 - **"yt-dlp belum terpasang"** — jalankan `npm run setup` atau klik **Pasang yt-dlp** di Pengaturan.
 - **"File video tidak ditemukan setelah unduhan"** — pastikan ffmpeg bisa diakses. Aplikasi memberi tahu yt-dlp letak `ffmpeg.exe` dari `ffmpeg-static` dan punya fallback penggabungan video+audio.
 - **"YouTube belum terhubung"** — periksa Client ID/secret, redirect URI yang terdaftar, dan klik **Hubungkan** ulang.
-- **"custom thumbnail gagal"** — verifikasi channel dan izin `youtube.upload`, lalu coba lagi dari job yang sudah ada.
+- **"custom thumbnail gagal"** — YouTube menolak dengan `403 youtube.thumbnail forbidden` kalau channel belum lolos verifikasi nomor HP. Verifikasi sekali di <https://www.youtube.com/verify>, lalu tekan **Pasang Thumbnail** di History (tidak perlu upload ulang video).
 - **"Tidak dapat diproses · durasi terlalu panjang"** — channel belum terverifikasi membatasi video maksimal 15 menit. Potong videonya atau verifikasi channel.
 - **Port 4321 dipakai** — set `PORT` lain di environment; redirect URI di Google Cloud harus ikut diubah.

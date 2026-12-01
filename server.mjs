@@ -19,6 +19,7 @@ import {
   getJob,
   importLocalVideo,
   listJobs,
+  pushThumbnail,
   regenerateThumbnails,
   removeJob,
   setCustomThumbnail,
@@ -265,6 +266,10 @@ async function api(req, res, url) {
       const body = await readBody(req);
       const job = await setCustomThumbnail(id, body.dataUrl);
       return json(res, 200, { job });
+    }
+
+    if (action === 'push-thumbnail' && req.method === 'POST') {
+      return json(res, 200, { job: await pushThumbnail(id) });
     }
 
     if (action === 'frames' && req.method === 'POST') {
